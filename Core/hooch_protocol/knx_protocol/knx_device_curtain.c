@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_KNX
+
 /*
  * KNX Curtain Device — Control & Config Summary
  *
@@ -170,3 +174,5 @@ void knx_summary_curtain_config(const KNX_Frame_t *frame)
 
     KNX_SUMMARY_EMIT_INDEXED("Curtain", frame->fun[1], item_desc, frame);
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_KNX */

@@ -1,8 +1,10 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_HF_ZJK_MODBUS
+
 #include "hf_zjk_modbus_circular_buffer.h"
 #include "hf_zjk_modbus_handle.h"
 #include "hooch_protocol_common.h"
-
-#if HOOCH_PROTOCOL_ENABLE_HF_CENTRAL_CONTROL_485
 
 extern UART_HandleTypeDef huart2;
 
@@ -1046,53 +1048,4 @@ uint8_t hf_zjk_modbus_uart_send_pdu(const uint8_t *pdu, uint16_t pdu_len)
     return 0U;
 }
 
-#else /* HOOCH_PROTOCOL_ENABLE_HF_CENTRAL_CONTROL_485 */
-
-/* 集控器协议关闭：只保留空实现，调用方无需屏蔽代码，也不占用 Flash / RAM */
-
-void hf_zjk_modbus_uart_init(void)
-{
-}
-
-void hf_zjk_modbus_uart_process(void)
-{
-}
-
-uint8_t hf_zjk_modbus_uart_send_pdu(const uint8_t *pdu, uint16_t pdu_len)
-{
-    (void)pdu;
-    (void)pdu_len;
-    return 1U;
-}
-
-void hf_zjk_modbus_uart_rxcallback(uint8_t data)
-{
-    (void)data;
-}
-
-void hf_zjk_modbus_set_enable(uint8_t enable)
-{
-    (void)enable;
-}
-
-uint8_t hf_zjk_modbus_get_enable(void)
-{
-    return 0U;
-}
-
-void hf_zjk_modbus_query_notify_outer_address_received(uint8_t outer_address)
-{
-    (void)outer_address;
-}
-
-uint16_t hf_zjk_modbus_get_current_ac_addr(void)
-{
-    return 0xFFFFU;
-}
-
-void hf_zjk_modbus_set_current_ac_addr(uint16_t address)
-{
-    (void)address;
-}
-
-#endif /* HOOCH_PROTOCOL_ENABLE_HF_CENTRAL_CONTROL_485 */
+#endif /* HOOCH_PROTOCOL_ENABLE_HF_ZJK_MODBUS */

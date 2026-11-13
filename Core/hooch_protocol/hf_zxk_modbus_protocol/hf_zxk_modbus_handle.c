@@ -1,7 +1,9 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_HF_ZXK_MODBUS
+
 #include "hf_zxk_modbus_handle.h"
 #include "hooch_protocol_common.h"
-
-#if HOOCH_PROTOCOL_ENABLE_HF_WIRED_CONTROLLER_485
 
 /*
  * 0x03 回复帧里只有"字节数 + 寄存器数据"，不带寄存器起始地址，
@@ -377,4 +379,4 @@ void hf_zxk_modbus_handle_frame(const hf_zxk_modbus_frame_t *frame)
     }
 }
 
-#endif /* HOOCH_PROTOCOL_ENABLE_HF_WIRED_CONTROLLER_485 */
+#endif /* HOOCH_PROTOCOL_ENABLE_HF_ZXK_MODBUS */

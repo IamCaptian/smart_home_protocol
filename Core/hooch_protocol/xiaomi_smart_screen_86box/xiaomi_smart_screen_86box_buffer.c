@@ -1,5 +1,10 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX
+
 #include "xiaomi_smart_screen_86box_buffer.h"
 #include "xiaomi_smart_screen_86box_handle.h"
+#include "xiaomi_86box_device_common.h"
 #include "hooch_protocol.h"
 
 extern UART_HandleTypeDef huart2;
@@ -40,12 +45,15 @@ static uint8_t xiaomi_86box_seq_id(uint8_t device_type, uint8_t device_id)
         return 0x0BU;                            /* 空调 => 0x0B */
     }
 
-    if ((device_type == XIAOMI_86BOX_DEV_RELAY_SWITCH) ||
-        (device_type == XIAOMI_86BOX_DEV_86_SWITCH))
+    if (device_type == XIAOMI_86BOX_DEV_86_SWITCH)
+    {
+        return XIAOMI_86BOX_WIRELESS_PANEL_SEQ; /* 无线面板 => 0x0A */
+    }
+
+    if (device_type == XIAOMI_86BOX_DEV_RELAY_SWITCH)
     {
         return device_id;                        /* 按键1~4 => 1~4 */
     }
-
     return 0U;
 }
 
@@ -172,17 +180,66 @@ static void xiaomi_86box_key_status_report_callback(
     }
 
     key = (uint8_t)frame->key;
-    if ((key < 1U) || (key > 8U))
+    if ((key < 1U) || (key > 4U))
     {
         return;
     }
 
+    /*
+     * 协议 13) 开关-开关控制: 设备类型 0xB1, 设备ID/序号ID=按键号, 子命令 0x01。
+     * 上报类型必须为 0(本地设备), 实测用 1(米家设备) 时模组只回 ACK、app 不刷新。
+     */
     params[0] = (frame->state == HOOCH_PROTOCOL_KEY_STATUS_STATE_ON) ? 1U : 0U;
     xiaomi_86box_cache_set(XIAOMI_86BOX_DEV_RELAY_SWITCH, key,
                            XIAOMI_86BOX_CACHE_SWITCH, params[0]);
 
-    (void)xiaomi_86box_send_report(XIAOMI_86BOX_DEV_RELAY_SWITCH, key, key,
-                                   XIAOMI_86BOX_SWITCH_SWITCH, params, sizeof(params));
+    (void)xiaomi_86box_send_report_ex(0U, XIAOMI_86BOX_DEV_RELAY_SWITCH, key,
+                                      xiaomi_86box_seq_id(XIAOMI_86BOX_DEV_RELAY_SWITCH, key),
+                                      XIAOMI_86BOX_SWITCH_SWITCH, params, sizeof(params));
+}
+
+/* 无线面板(0xB2)上报: 子命令 0x02 各路开关控制, 参数1=通道(1~3), 参数2=状态位图 */
+static void xiaomi_86box_wireless_panel_report_callback(
+    const HOOCH_PROTOCOL_WirelessPanel86boxFrame_t *frame)
+{
+    uint8_t params[2];
+    uint8_t bits = 0U;
+    uint8_t index;
+    uint8_t key;
+
+    if (frame == NULL)
+    {
+        return;
+    }
+
+    key = (uint8_t)frame->key;
+    if ((key < 1U) || (key > XIAOMI_86BOX_WIRELESS_PANEL_COUNT))
+    {
+        return;
+    }
+
+    xiaomi_86box_cache_set(XIAOMI_86BOX_DEV_86_SWITCH, key, XIAOMI_86BOX_CACHE_SWITCH,
+                           (frame->state == HOOCH_PROTOCOL_WIRELESS_PANEL_86BOX_STATE_ON) ? 1U : 0U);
+
+    /* 位图按 1~3 路缓存拼装, bit0 对应开关1 */
+    for (index = 1U; index <= XIAOMI_86BOX_WIRELESS_PANEL_COUNT; index++)
+    {
+        xiaomi_86box_state_t *state = xiaomi_86box_state_get(XIAOMI_86BOX_DEV_86_SWITCH, index);
+
+        if ((state != NULL) && (state->switch_state != 0U))
+        {
+            bits |= (uint8_t)(1U << (index - 1U));
+        }
+    }
+
+    params[0] = key;    /* 通道: 1~3 对应开关1~3 */
+    params[1] = bits;   /* 状态位图: bit0=开关1 */
+
+    /* 实测: rt=0 + 子命令 0x02(通道+位图) 能刷新 app 里的无线开关 */
+    (void)xiaomi_86box_send_report_ex(0U, XIAOMI_86BOX_DEV_86_SWITCH,
+                                      XIAOMI_86BOX_WIRELESS_PANEL_ID,
+                                      XIAOMI_86BOX_WIRELESS_PANEL_SEQ,
+                                      XIAOMI_86BOX_SWITCH_CHANNEL, params, sizeof(params));
 }
 
 static void xiaomi_86box_key_click_report_callback(
@@ -316,69 +373,53 @@ static void xiaomi_86box_dimmer_light_report_callback(
     }
 }
 
+/* 类型4上报: 通道 + 状态 + 设定行程 + 当前行程
+ * 刷米家 app 走 0x44 控制子命令(0x01 开关 / 0x02 行程), 与灯模块一致 */
 static void xiaomi_86box_curtain_report_callback(
-    const HOOCH_PROTOCOL_CurtainFrame_t *frame)
+    HOOCH_PROTOCOL_CurtainKey_t key,
+    uint8_t state,
+    uint8_t set_travel,
+    uint8_t current_travel)
 {
     uint8_t params[1];
-    uint8_t key;
+    uint8_t channel;
+    uint8_t seq_id;
 
-    if (frame == NULL)
+    channel = (uint8_t)key;
+    if ((channel < 1U) || (channel > 3U))
     {
         return;
     }
 
-    key = (uint8_t)frame->key;
-    if ((key < 1U) || (key > 3U))
+    seq_id = xiaomi_86box_seq_id(XIAOMI_86BOX_DEV_CURTAIN, channel);
+
+    if (state == 0U)            /* 打开 */
     {
-        return;
+        xiaomi_86box_cache_set(XIAOMI_86BOX_DEV_CURTAIN, channel,
+                               XIAOMI_86BOX_CACHE_SWITCH, 1U);
+    }
+    else if (state == 2U)       /* 关闭 */
+    {
+        xiaomi_86box_cache_set(XIAOMI_86BOX_DEV_CURTAIN, channel,
+                               XIAOMI_86BOX_CACHE_SWITCH, 0U);
     }
 
-    switch (frame->control_item)
-    {
-    case HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_SWITCH:
-        /* 0-打开 1-暂停 2-关闭 */
-        params[0] = (frame->switch_status.value != 0U) ? 0U : 2U;
-        xiaomi_86box_cache_set(XIAOMI_86BOX_DEV_CURTAIN, key,
-                               XIAOMI_86BOX_CACHE_SWITCH,
-                               (uint8_t)((params[0] == 0U) ? 1U : 0U));
-        (void)xiaomi_86box_send_report(XIAOMI_86BOX_DEV_CURTAIN, key,
-                                       xiaomi_86box_seq_id(XIAOMI_86BOX_DEV_CURTAIN, key),
-                                       XIAOMI_86BOX_CURTAIN_SWITCH, params, 1U);
-        break;
+    xiaomi_86box_cache_set(XIAOMI_86BOX_DEV_CURTAIN, channel,
+                           XIAOMI_86BOX_CACHE_SET_TRAVEL, set_travel);
+    xiaomi_86box_cache_set(XIAOMI_86BOX_DEV_CURTAIN, channel,
+                           XIAOMI_86BOX_CACHE_CURRENT_TRAVEL, current_travel);
+    xiaomi_86box_cache_set(XIAOMI_86BOX_DEV_CURTAIN, channel,
+                           XIAOMI_86BOX_CACHE_PERCENT, current_travel);
 
-    case HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_STOP:
-        params[0] = 1U;
-        (void)xiaomi_86box_send_report(XIAOMI_86BOX_DEV_CURTAIN, key,
-                                       xiaomi_86box_seq_id(XIAOMI_86BOX_DEV_CURTAIN, key),
-                                       XIAOMI_86BOX_CURTAIN_SWITCH, params, 1U);
-        break;
+    /* 0x01 开关控制: 0-打开 1-暂停 2-关闭 */
+    params[0] = state;
+    (void)xiaomi_86box_send_report(XIAOMI_86BOX_DEV_CURTAIN, channel, seq_id,
+                                   XIAOMI_86BOX_CURTAIN_SWITCH, params, 1U);
 
-    case HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_PERCENT:
-    case HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_PERCENT_RAW:
-        params[0] = (uint8_t)frame->percent.value;
-        xiaomi_86box_cache_set(XIAOMI_86BOX_DEV_CURTAIN, key,
-                               XIAOMI_86BOX_CACHE_PERCENT, params[0]);
-        xiaomi_86box_cache_set(XIAOMI_86BOX_DEV_CURTAIN, key,
-                               XIAOMI_86BOX_CACHE_CURRENT_TRAVEL, params[0]);
-        (void)xiaomi_86box_send_report(XIAOMI_86BOX_DEV_CURTAIN, key,
-                                       xiaomi_86box_seq_id(XIAOMI_86BOX_DEV_CURTAIN, key),
-                                       XIAOMI_86BOX_CURTAIN_TRAVEL, params, 1U);
-        break;
-
-    case HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_ALL:
-        params[0] = (frame->switch_status.value != 0U) ? 0U : 2U;
-        (void)xiaomi_86box_send_report(XIAOMI_86BOX_DEV_CURTAIN, key,
-                                       xiaomi_86box_seq_id(XIAOMI_86BOX_DEV_CURTAIN, key),
-                                       XIAOMI_86BOX_CURTAIN_SWITCH, params, 1U);
-        params[0] = (uint8_t)frame->percent.value;
-        (void)xiaomi_86box_send_report(XIAOMI_86BOX_DEV_CURTAIN, key,
-                                       xiaomi_86box_seq_id(XIAOMI_86BOX_DEV_CURTAIN, key),
-                                       XIAOMI_86BOX_CURTAIN_TRAVEL, params, 1U);
-        break;
-
-    default:
-        break;
-    }
+    /* 0x02 行程控制: 设定电机百分比 */
+    params[0] = current_travel;
+    (void)xiaomi_86box_send_report(XIAOMI_86BOX_DEV_CURTAIN, channel, seq_id,
+                                   XIAOMI_86BOX_CURTAIN_TRAVEL, params, 1U);
 }
 
 static void xiaomi_86box_air_conditioner_report_callback(
@@ -429,6 +470,8 @@ static void xiaomi_86box_air_conditioner_report_callback(
     case HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_ALL:
     case HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_ALL_XIAOMI:
     case HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_ALL_KNX:
+        /* 全面屏 -> 模组: 空调没有状态上报指令(0x41 仅模组->全面屏),
+         * 全量只能拆成开关/模式/风机/温度 4 条控制指令下发 */
         (void)xiaomi_86box_send_hvac_value(XIAOMI_86BOX_DEV_AIR_CONDITIONER, channel,
                                            XIAOMI_86BOX_AC_POWER, (uint8_t)frame->power);
         (void)xiaomi_86box_send_hvac_value(XIAOMI_86BOX_DEV_AIR_CONDITIONER, channel,
@@ -849,11 +892,13 @@ void xiaomi_86box_uart_init(void)
     frame_parser_timeout_ticks = 0U;
 
     HOOCH_PROTOCOL_KeyStatus_RegisterReportCallback(xiaomi_86box_key_status_report_callback);
+    HOOCH_PROTOCOL_WirelessPanel_RegisterReportCallback_86box(
+        xiaomi_86box_wireless_panel_report_callback);
     HOOCH_PROTOCOL_KeyClickReport_RegisterCallback(xiaomi_86box_key_click_report_callback);
     HOOCH_PROTOCOL_SceneReport_RegisterReportCallback4(xiaomi_86box_scene_report_callback);
 
     HOOCH_PROTOCOL_DimmerLight_RegisterReportCallback(xiaomi_86box_dimmer_light_report_callback);
-    HOOCH_PROTOCOL_Curtain_RegisterReportCallback(xiaomi_86box_curtain_report_callback);
+    HOOCH_PROTOCOL_Curtain_RegisterReportCallback4(xiaomi_86box_curtain_report_callback);
     HOOCH_PROTOCOL_AirConditioner_RegisterReportCallback(xiaomi_86box_air_conditioner_report_callback);
     HOOCH_PROTOCOL_FreshAir_RegisterReportCallback(xiaomi_86box_fresh_air_report_callback);
     HOOCH_PROTOCOL_FloorHeating_RegisterReportCallback(xiaomi_86box_floor_heating_report_callback);
@@ -987,3 +1032,5 @@ uint8_t xiaomi_86box_get_version(void)
 {
     return module_version;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX */

@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_TUYA
+
 /*
  * Tuya DP Dispatch — Air Conditioner (DP 102, 105, 106, 152, 134)
  */
@@ -177,3 +181,5 @@ unsigned char tuya_dp_dispatch_air(unsigned char dp_id, unsigned char dp_type,
     }
     return 0U;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_TUYA */

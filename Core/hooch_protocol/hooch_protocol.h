@@ -7,6 +7,9 @@ extern "C" {
 
 #include "hooch_protocol_common.h"
 
+/* 协议模块裁剪开关（是否编译对应模块） */
+#include "hooch_protocol_config.h"
+
 /* 聚合 `Core/hooch_protocol` 目录下所有对外头文件 */
 #include "hooch_air_conditioner.h"
 #include "hooch_code_match_dispatch_dispatch.h"
@@ -22,10 +25,12 @@ extern "C" {
 #include "hooch_page_adjust.h"
 #include "hooch_relay.h"
 #include "hooch_scene_dispatch.h"
+#include "hooch_scene_key_name.h"
 #include "hooch_scene_report.h"
 #include "hooch_setting.h"
 #include "hooch_setting_report.h"
 #include "hooch_unsupported_attribute.h"
+#include "hooch_wireless_panel_86box.h"
 
 #ifdef __cplusplus
 }

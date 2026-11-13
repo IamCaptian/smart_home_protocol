@@ -29,7 +29,12 @@
 #include "hf_zxk_modbus_circular_buffer.h"
 #include "hf_zjk_modbus_circular_buffer.h"
 #include "user_printf.h"
+#include "hooch_protocol_config.h"
+#if HOOCH_PROTOCOL_ENABLE_TUYA_WIFI_BLE
+#include "wifi_ty_wifi_ble.h"
+#elif HOOCH_PROTOCOL_ENABLE_TUYA
 #include "mcu_api.h"
+#endif
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -273,7 +278,7 @@ void USART2_IRQHandler(void)
     // ble_uart_rxcallback(rx_data);
 
     /* 小米 86 盒子全面屏模组协议（xiaomi_86box_*）：与以上各解析器互相独立 */
-    xiaomi_86box_uart_rx_callback(rx_data);
+    //xiaomi_86box_uart_rx_callback(rx_data);
 
     /* 线控器 MODBUS-RTU 协议（hf_zxk_modbus_*）：与以上各解析器互相独立 */
   //  hf_zxk_modbus_uart_rxcallback(rx_data);
@@ -283,7 +288,12 @@ void USART2_IRQHandler(void)
 
     /* Tuya 协议暂时关闭, 与 86 盒子模组不能同时使用 */
    // uart_servive_rx_store(rx_data);
-      
+      // Tuya WIFI&Ble 
+#if HOOCH_PROTOCOL_ENABLE_TUYA_WIFI_BLE
+   uart_receive_input(rx_data);
+#elif HOOCH_PROTOCOL_ENABLE_TUYA
+   uart_servive_rx_store(rx_data);
+#endif
       /* 清除接收中断标志 */
       __HAL_UART_CLEAR_FLAG(&huart2, UART_FLAG_RXNE);
   }

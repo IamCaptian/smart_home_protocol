@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_TUYA
+
 /*
  * Tuya DP Dispatch — Fresh Air
  *   116 新风模式 / 125 新风开关 / 150 新风风速
@@ -169,3 +173,5 @@ unsigned char tuya_dp_dispatch_freshair(unsigned char dp_id, unsigned char dp_ty
     }
     return 0U;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_TUYA */

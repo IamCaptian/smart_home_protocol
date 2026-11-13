@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX
+
 /*
  * Xiaomi 86 Box — BLE 基本资料/屏显参数处理
  */
@@ -231,3 +235,5 @@ uint8_t xiaomi_86box_device_ble_handle(const xiaomi_86box_device_header_t *heade
 
     return 1U;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX */

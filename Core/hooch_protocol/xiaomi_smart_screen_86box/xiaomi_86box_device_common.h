@@ -19,6 +19,10 @@ extern "C" {
 #define XIAOMI_86BOX_SWITCH_COUNT         8U
 #define XIAOMI_86BOX_SWITCH_KEY_COUNT     4U
 #define XIAOMI_86BOX_CURTAIN_COUNT        3U
+#define XIAOMI_86BOX_WIRELESS_PANEL_COUNT 3U
+/* 无线面板(0xB2)整块设备只有 1 个设备ID, 序号ID 固定 0x0A(协议表2) */
+#define XIAOMI_86BOX_WIRELESS_PANEL_ID    1U
+#define XIAOMI_86BOX_WIRELESS_PANEL_SEQ   0x0AU
 
 /* 单设备状态缓存, 用于应答 0x43 获取所有状态 */
 typedef struct
@@ -53,8 +57,10 @@ void xiaomi_86box_dispatch_setting(HOOCH_PROTOCOL_SettingItem_t item,
                                    HOOCH_PROTOCOL_SettingPage_t page);
 void xiaomi_86box_dispatch_screen_off_time(uint32_t seconds);
 void xiaomi_86box_dispatch_interlock(uint8_t value);
+void xiaomi_86box_dispatch_interlock_status(uint8_t key, uint8_t status);
 void xiaomi_86box_dispatch_pairing(uint8_t page, uint8_t channel, uint8_t raw_action);
 void xiaomi_86box_dispatch_key_state(uint8_t key, uint8_t state);
+void xiaomi_86box_dispatch_wireless_panel_state(uint8_t key, uint8_t state);
 void xiaomi_86box_dispatch_key_click(uint8_t key, uint8_t raw_click);
 
 /* 协议原始值 -> HOOCH 语义值 */

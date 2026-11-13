@@ -203,6 +203,15 @@ uint8_t xiaomi_86box_send_report(uint8_t device_type,
                                  const uint8_t *params,
                                  uint16_t params_len);
 
+/* 同上, 可指定上报类型(参数1): 0=本地设备 1=米家设备 */
+uint8_t xiaomi_86box_send_report_ex(uint8_t report_type,
+                                    uint8_t device_type,
+                                    uint8_t device_id,
+                                    uint8_t seq_id,
+                                    uint8_t subcmd,
+                                    const uint8_t *params,
+                                    uint16_t params_len);
+
 /* 更新内部状态缓存(供 0x43 获取所有状态使用) */
 void xiaomi_86box_cache_set(uint8_t device_type,
                             uint8_t device_id,

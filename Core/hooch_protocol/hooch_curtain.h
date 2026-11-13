@@ -109,6 +109,13 @@ typedef void (*HOOCH_PROTOCOL_CurtainReportCallback2_t)(
 typedef void (*HOOCH_PROTOCOL_CurtainReportCallback3_t)(
     const HOOCH_PROTOCOL_CurtainFrame_t *frame);
 
+/* 窗帘上报回调函数类型4：通道+状态+设定行程+当前行程 */
+typedef void (*HOOCH_PROTOCOL_CurtainReportCallback4_t)(
+    HOOCH_PROTOCOL_CurtainKey_t key,
+    uint8_t state,          /* 0-打开 1-暂停 2-关闭 */
+    uint8_t set_travel,     /* 设定行程(百分比) */
+    uint8_t current_travel  /* 当前行程(百分比) */);
+
 /* 初始化窗帘模块 */
 void HOOCH_Curtain_Init(void);
 
@@ -170,6 +177,13 @@ void HOOCH_PROTOCOL_Curtain_RegisterReportCallback3(
 /* 注销窗帘上报回调函数（类型3） */
 void HOOCH_PROTOCOL_Curtain_UnregisterReportCallback3(void);
 
+/* 注册窗帘上报回调函数（类型4：通道+状态+设定行程+当前行程） */
+void HOOCH_PROTOCOL_Curtain_RegisterReportCallback4(
+    HOOCH_PROTOCOL_CurtainReportCallback4_t callback);
+
+/* 注销窗帘上报回调函数（类型4） */
+void HOOCH_PROTOCOL_Curtain_UnregisterReportCallback4(void);
+
 /* ---- 统一入口 ---- */
 
 /* 对外统一的窗帘入口，当前不支持无 key 的模糊发送 */
@@ -196,6 +210,13 @@ HOOCH_PROTOCOL_CurtainResult_t HOOCH_PROTOCOL_Curtain_SendPercent(
 HOOCH_PROTOCOL_CurtainResult_t HOOCH_PROTOCOL_Curtain_SendAngle(
     HOOCH_PROTOCOL_CurtainKey_t key,
     uint16_t value);
+
+/* 上报窗帘完整状态（类型4：通道+状态+设定行程+当前行程） */
+HOOCH_PROTOCOL_CurtainResult_t HOOCH_PROTOCOL_Curtain_SendState(
+    HOOCH_PROTOCOL_CurtainKey_t key,
+    uint8_t state,          /* 0-打开 1-暂停 2-关闭 */
+    uint8_t set_travel,     /* 设定行程(百分比) */
+    uint8_t current_travel  /* 当前行程(百分比) */);
 
 /* ---- 类型2 上报：页面+通道+数值 ---- */
 

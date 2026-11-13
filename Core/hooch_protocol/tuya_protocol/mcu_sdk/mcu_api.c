@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_TUYA
+
 /***********************************************************
  * @file     mcu_api.c
  * @brief    function define:   MCU SDK API PORT,User is 
@@ -520,7 +524,7 @@ void mcu_recv_weather_response_cb(WEATHER_INFO_T *weather_info)
     /* ---- 风向信息: detail[0]=0x06 (查询 type 1: 06风速/07风向/08风级) ---- */
     if ((len >= 7U) && (p[0] == 0x06U)) {
         TUYA_WEATHER_WIND_T wind = {0U, 0U, 0U};
-        wind.speed = (unsigned char)(p[1] + p[2]);   /* payload[7..8] 风速 */
+        wind.speed = ((unsigned short)p[1] << 8) | p[2];   /* payload[7..8] 风速(大端) */
         if (p[3] == 0x07U) {
             wind.dir = p[4];                         /* payload[10] 风向 */
         }
@@ -621,14 +625,64 @@ HOOCH_PROTOCOL_SettingWeatherCode_t mcu_weather_code_to_hooch(unsigned char cond
     case 103U: return HOOCH_PROTOCOL_SETTING_WEATHER_DUSTSTORM;             /* 沙尘暴 */
     case 116U: return HOOCH_PROTOCOL_SETTING_WEATHER_SANDSTORM;             /* 强沙尘暴 */
     case 114U: return HOOCH_PROTOCOL_SETTING_WEATHER_DUST;                  /* 尘卷风(近似浮尘) */
+    case 137U: return HOOCH_PROTOCOL_SETTING_WEATHER_ICE_RAIN;              /* 冻雨 */
+    case 138U: return HOOCH_PROTOCOL_SETTING_WEATHER_SNOW_FLURRY;           /* 阵雪 */
+    case 139U: return HOOCH_PROTOCOL_SETTING_WEATHER_LIGHT_RAIN;            /* 小雨 */
+    case 140U: return HOOCH_PROTOCOL_SETTING_WEATHER_HAZE;                  /* 霾 */
+    case 141U: return HOOCH_PROTOCOL_SETTING_WEATHER_MODERATE_RAIN;         /* 中雨 */
+    case 142U: return HOOCH_PROTOCOL_SETTING_WEATHER_CLOUDY;                /* 多云 */
+    case 143U: return HOOCH_PROTOCOL_SETTING_WEATHER_THUNDERSHOWER;         /* 雷阵雨 */
+    case 144U: return HOOCH_PROTOCOL_SETTING_WEATHER_MODERATE_TO_HEAVY_RAIN;/* 中到大雨 */
+    case 145U: return HOOCH_PROTOCOL_SETTING_WEATHER_HEAVY_RAIN_TO_STORM;   /* 大到暴雨 */
+    case 146U: return HOOCH_PROTOCOL_SETTING_WEATHER_SUNNY;                 /* 晴朗 */
     default:   return HOOCH_PROTOCOL_SETTING_WEATHER_UNKNOWN;               /* 未收录码 */
     }
+}
+
+/* ---- Tuya 天气 → HOOCH Setting 回调 ----
+ * 天气数据统一经 HOOCH_PROTOCOL_Setting_SetFrame 交给业务层,
+ * 各 item 的字段约定见 hooch_setting.h 中 [75]/[89]~[91] 的注释。 */
+static void mcu_weather_setting_reset(HOOCH_PROTOCOL_SettingFrame_t *frame,
+                                      HOOCH_PROTOCOL_SettingItem_t item)
+{
+    if (frame == NULL) {
+        return;
+    }
+
+    memset(frame, 0, sizeof(*frame));
+    frame->item = item;
+    frame->page = HOOCH_PROTOCOL_SETTING_PAGE_INVALID;
+    frame->screen_off_time_type = HOOCH_PROTOCOL_SETTING_SCREEN_OFF_TIME_INVALID;
+    frame->param1 = 0xFFU;
+    frame->param2 = 0xFFU;
+    frame->param3 = 0xFFU;
+    frame->param4 = 0xFFU;
+    frame->source = HOOCH_PROTOCOL_SOURCE_TUYA;
+}
+
+/* 城市/区县文本: 复用 device_name 承载 UTF-8 文本 */
+static void mcu_weather_text_dispatch(HOOCH_PROTOCOL_SettingItem_t item,
+                                      const TUYA_WEATHER_TEXT_T *text)
+{
+    HOOCH_PROTOCOL_SettingFrame_t frame;
+
+    if (text == NULL) {
+        return;
+    }
+
+    mcu_weather_setting_reset(&frame, item);
+    strncpy(frame.device_name, (const char *)text->text, sizeof(frame.device_name) - 1U);
+    frame.device_name[sizeof(frame.device_name) - 1U] = '\0';
+    (void)HOOCH_PROTOCOL_Setting_SetFrame(&frame);
 }
 
 /* ---- 用户层细分回调: 直接读结构体取天气数据 ---- */
 
 void mcu_recv_weather_forecast_cb(const TUYA_WEATHER_FORECAST_T *forecast)
 {
+    HOOCH_PROTOCOL_SettingFrame_t frame;
+    unsigned char i;
+
     if (forecast == NULL) {
         return;
     }
@@ -640,10 +694,21 @@ void mcu_recv_weather_forecast_cb(const TUYA_WEATHER_FORECAST_T *forecast)
             (unsigned int)forecast->day_code[4], (unsigned int)forecast->day_code[5],
             (unsigned int)mcu_weather_code_to_hooch(forecast->day_code[0]));
 #endif
+
+    /* item=WEATHER: value=统一天气码, param1=当天温度(int8), data[0..5]=6 天涂鸦原始天气码 */
+    mcu_weather_setting_reset(&frame, HOOCH_PROTOCOL_SETTING_ITEM_WEATHER);
+    frame.value = (uint32_t)mcu_weather_code_to_hooch(forecast->day_code[0]);
+    frame.param1 = (unsigned char)forecast->today_temp;
+    for (i = 0U; i < 6U; i++) {
+        frame.data[i] = forecast->day_code[i];
+    }
+    (void)HOOCH_PROTOCOL_Setting_SetFrame(&frame);
 }
 
 void mcu_recv_weather_wind_cb(const TUYA_WEATHER_WIND_T *wind)
 {
+    HOOCH_PROTOCOL_SettingFrame_t frame;
+
     if (wind == NULL) {
         return;
     }
@@ -651,6 +716,14 @@ void mcu_recv_weather_wind_cb(const TUYA_WEATHER_WIND_T *wind)
     TUYA_LOG_INFO("[Tuya] Weather wind: speed=%u, dir=%u, level=%u\r\n",
             (unsigned int)wind->speed, (unsigned int)wind->dir, (unsigned int)wind->level);
 #endif
+
+    /* item=WEATHER_WIND: value=风向, param1/param2=风速(高/低字节), param3=风级 */
+    mcu_weather_setting_reset(&frame, HOOCH_PROTOCOL_SETTING_ITEM_WEATHER_WIND);
+    frame.value = wind->dir;
+    frame.param1 = (unsigned char)(wind->speed >> 8);
+    frame.param2 = (unsigned char)(wind->speed & 0xFFU);
+    frame.param3 = wind->level;
+    (void)HOOCH_PROTOCOL_Setting_SetFrame(&frame);
 }
 
 void mcu_recv_weather_city_cb(const TUYA_WEATHER_TEXT_T *city)
@@ -661,6 +734,9 @@ void mcu_recv_weather_city_cb(const TUYA_WEATHER_TEXT_T *city)
 #if TUYA_LOG_ENABLE
     TUYA_LOG_INFO("[Tuya] Weather city: %s\r\n", (char *)city->text);
 #endif
+
+    /* item=WEATHER_CITY: device_name=城市文本 */
+    mcu_weather_text_dispatch(HOOCH_PROTOCOL_SETTING_ITEM_WEATHER_CITY, city);
 }
 
 void mcu_recv_weather_area_cb(const TUYA_WEATHER_TEXT_T *area)
@@ -671,6 +747,9 @@ void mcu_recv_weather_area_cb(const TUYA_WEATHER_TEXT_T *area)
 #if TUYA_LOG_ENABLE
     TUYA_LOG_INFO("[Tuya] Weather area: %s\r\n", (char *)area->text);
 #endif
+
+    /* item=WEATHER_AREA: device_name=区县文本 */
+    mcu_weather_text_dispatch(HOOCH_PROTOCOL_SETTING_ITEM_WEATHER_AREA, area);
 }
 
 #if (DEVICE_TYPE == SCENE_SWITCH_DEVICE)
@@ -699,3 +778,5 @@ unsigned char mcu_recv_scene_config_cb(unsigned char key_id, unsigned short grou
 #endif
 
 /* -END OF FILE-  */
+
+#endif /* HOOCH_PROTOCOL_ENABLE_TUYA */

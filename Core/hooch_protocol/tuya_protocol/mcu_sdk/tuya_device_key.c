@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_TUYA
+
 /*
  * Tuya DP Dispatch — Key Mode & Key Name (DP 139, 145)
  */
@@ -124,3 +128,5 @@ unsigned char tuya_dp_dispatch_key(unsigned char dp_id, unsigned char dp_type,
     }
     return 0U;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_TUYA */

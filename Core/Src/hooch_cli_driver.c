@@ -4,7 +4,9 @@
   * @brief   基于UART1的CLI命令行驱动，仅保留涂鸦(Tuya)配网与情景上报测试命令
   *            tuya_join  : 发起配网（HOOCH_PROTOCOL_SETTING_REPORT_EVENT_NETWORK_JOIN）
   *            tuya_scene : 情景上报（HOOCH_PROTOCOL_SceneReport_Send，1~8）
-  *            tuya_key   : 按键开关上报（HOOCH_PROTOCOL_KeyStatus_ReportState，1~8 / 0或1）
+  *            tuya_weather : 涂鸦天气查询（设置上报事件 GET_WEATHER，0~3）
+  *            key_status : 按键开关上报（HOOCH_PROTOCOL_KeyStatus_ReportState，1~16 / 0或1）
+  *            wireless_panel : 无线面板开关上报（HOOCH_PROTOCOL_WirelessPanel_ReportState_86box，1~3 / 0或1）
   *            tuya_unsup : 不支持属性上报（HOOCH_PROTOCOL_UnsupportedAttribute_SendAttributes，位掩码 bit0~bit9）
   ******************************************************************************
   */
@@ -12,6 +14,7 @@
 #include "main.h"
 #include "hooch_protocol.h"
 #include "xiaomi_smart_screen_86box_buffer.h"
+#include "xiaomi_smart_screen_86box_handle.h"
 #include "usart.h"
 #include "user_printf.h"
 #include <string.h>
@@ -20,7 +23,7 @@
 
 /* ======================== 配置定义 ======================== */
 #define CLI_RX_BUF_SIZE       128     /* CLI接收缓冲区大小 */
-#define CLI_MAX_ARGS          8       /* 最大参数个数 */
+#define CLI_MAX_ARGS          16      /* 最大参数个数(xm86_raw 最多 5+8 个参数) */
 #define CLI_PROMPT            "hooch> "
 
 /* ======================== 私有变量 ======================== */
@@ -46,20 +49,45 @@ typedef struct {
 /* ======================== 命令处理函数声明 ======================== */
 static void cli_cmd_tuya_join(int argc, char *argv[]);
 static void cli_cmd_tuya_scene(int argc, char *argv[]);
-static void cli_cmd_tuya_key(int argc, char *argv[]);
+static void cli_cmd_tuya_weather(int argc, char *argv[]);
+static void cli_cmd_key_status(int argc, char *argv[]);
+static void cli_cmd_wireless_panel(int argc, char *argv[]);
+static void cli_cmd_light_status(int argc, char *argv[]);
+static void cli_cmd_light_brightness(int argc, char *argv[]);
+static void cli_cmd_light_colortemp(int argc, char *argv[]);
+static void cli_cmd_curtain_state(int argc, char *argv[]);
+static void cli_cmd_ac_power(int argc, char *argv[]);
+static void cli_cmd_ac_mode(int argc, char *argv[]);
+static void cli_cmd_ac_fan(int argc, char *argv[]);
+static void cli_cmd_ac_temp(int argc, char *argv[]);
 static void cli_cmd_tuya_unsup(int argc, char *argv[]);
 static void cli_cmd_xm86_reset(int argc, char *argv[]);
 static void cli_cmd_xm86_reset_module(int argc, char *argv[]);
+static void cli_cmd_xm86_raw(int argc, char *argv[]);
 
 /* ======================== 命令表 ======================== */
 static const cli_cmd_t cli_cmd_table[] = {
     // {"tuya_join",          "Tuya start network join",                        cli_cmd_tuya_join},
     // {"tuya_scene",         "Scene report: tuya_scene key (1~8)",             cli_cmd_tuya_scene},
-    // {"tuya_key",           "Key switch report: tuya_key key(1~8) state(0/1)", cli_cmd_tuya_key},
     // {"tuya_unsup",         "Unsupported attr report: tuya_unsup mask(bit0~bit9)", cli_cmd_tuya_unsup},
+    {"tuya_weather",       "Tuya weather query: tuya_weather [type(0~3)]",   cli_cmd_tuya_weather},
+    {"key_status",         "Key state report: key_status key(1~16) state(0/1)", cli_cmd_key_status},
+    {"wireless_panel",     "Wireless panel report: wireless_panel key(1~3) state(0/1)", cli_cmd_wireless_panel},
+    {"light_status",       "Light switch report: light_status key(1~16) state(0/1)", cli_cmd_light_status},
+    {"light_brightness",   "Light brightness report: light_brightness key(1~16) (1~100)", cli_cmd_light_brightness},
+    {"light_colortemp",    "Light color temp report: light_colortemp key(1~16) (2700~6400)", cli_cmd_light_colortemp},
+    {"curtain_state",      "Curtain full report: curtain_state key(1~3) state(0/1/2) set(0~100) cur(0~100)", cli_cmd_curtain_state},
+    {"ac_power",           "AC power control: ac_power ch(1~16) state(0/1)",   cli_cmd_ac_power},
+    {"ac_mode",            "AC mode control: ac_mode ch(1~16) mode(1~4)",      cli_cmd_ac_mode},
+    {"ac_fan",             "AC fan control: ac_fan ch(1~16) fan(1~4)",         cli_cmd_ac_fan},
+    {"ac_temp",            "AC temp control: ac_temp ch(1~16) temp(16~32)",    cli_cmd_ac_temp},
     {"xm86_reset",         "86box report reset status (0x86)",               cli_cmd_xm86_reset},
     {"xm86_reset_module",  "86box reset module (0x83, clears pairing)",       cli_cmd_xm86_reset_module},
+    {"xm86_raw",           "86box raw 0x44: rt type id seq subcmd [d0..d7]",  cli_cmd_xm86_raw},
 };
+
+
+
 /*
 bit0 不支持空调 0x001 `tuya_unsup 0x001` 
 bit1 不支持新风 0x002 `tuya_unsup 0x002` 
@@ -99,6 +127,24 @@ static uint8_t cli_parse_u8_arg(const char *str, uint8_t *value)
     }
 
     *value = (uint8_t)parsed_value;
+    return 1;
+}
+
+static uint8_t cli_parse_u16_arg(const char *str, uint16_t *value)
+{
+    char *endptr;
+    unsigned long parsed_value;
+
+    if (str == NULL || value == NULL) {
+        return 0;
+    }
+
+    parsed_value = strtoul(str, &endptr, 0);
+    if (str[0] == '\0' || endptr == NULL || *endptr != '\0' || parsed_value > 0xFFFFUL) {
+        return 0;
+    }
+
+    *value = (uint16_t)parsed_value;
     return 1;
 }
 
@@ -154,6 +200,305 @@ static void cli_cmd_tuya_join(int argc, char *argv[])
 }
 
 /**
+ * @brief 调光灯开关上报：上报指定灯(1~16)的开关状态(0/1)
+ */
+static void cli_cmd_light_status(int argc, char *argv[])
+{
+    uint8_t key_value;
+    uint8_t state_value;
+    HOOCH_PROTOCOL_DimmerLightResult_t result;
+    char buf[64];
+
+    if (argc != 3) {
+        cli_print("[CLI] Usage: light_status key(1~16) state(0/1)\r\n");
+        cli_print("[CLI] Example: light_status 1 1\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[1], &key_value) || key_value < 1U ||
+        key_value > HOOCH_PROTOCOL_DIMMER_LIGHT_KEY_COUNT) {
+        cli_print("[CLI] Invalid key, use 1~16\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[2], &state_value) || state_value > 1U) {
+        cli_print("[CLI] Invalid state, use 0/1\r\n");
+        return;
+    }
+
+    result = HOOCH_PROTOCOL_DimmerLight_SendSwitch(
+        (HOOCH_PROTOCOL_DimmerLightKey_t)key_value,
+        (state_value == 1U) ? HOOCH_PROTOCOL_DIMMER_LIGHT_SWITCH_ON
+                            : HOOCH_PROTOCOL_DIMMER_LIGHT_SWITCH_OFF);
+
+    snprintf(buf, sizeof(buf), "[CLI] light_status result: %u\r\n", (unsigned int)result);
+    cli_print(buf);
+}
+
+/**
+ * @brief 调光灯亮度上报：上报指定灯(1~16)的亮度(1~100)
+ */
+static void cli_cmd_light_brightness(int argc, char *argv[])
+{
+    uint8_t key_value;
+    uint8_t brightness_value;
+    HOOCH_PROTOCOL_DimmerLightResult_t result;
+    char buf[64];
+
+    if (argc != 3) {
+        cli_print("[CLI] Usage: light_brightness key(1~16) brightness(1~100)\r\n");
+        cli_print("[CLI] Example: light_brightness 1 85\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[1], &key_value) || key_value < 1U ||
+        key_value > HOOCH_PROTOCOL_DIMMER_LIGHT_KEY_COUNT) {
+        cli_print("[CLI] Invalid key, use 1~16\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[2], &brightness_value) ||
+        brightness_value < 1U || brightness_value > 100U) {
+        cli_print("[CLI] Invalid brightness, use 1~100\r\n");
+        return;
+    }
+
+    result = HOOCH_PROTOCOL_DimmerLight_SendBrightness(
+        (HOOCH_PROTOCOL_DimmerLightKey_t)key_value, brightness_value);
+
+    snprintf(buf, sizeof(buf), "[CLI] light_brightness result: %u\r\n", (unsigned int)result);
+    cli_print(buf);
+}
+
+/**
+ * @brief 调光灯色温上报：上报指定灯(1~16)的色温(2700~6400K)
+ */
+static void cli_cmd_light_colortemp(int argc, char *argv[])
+{
+    uint8_t key_value;
+    uint16_t color_temp_value;
+    HOOCH_PROTOCOL_DimmerLightResult_t result;
+    char buf[64];
+
+    if (argc != 3) {
+        cli_print("[CLI] Usage: light_colortemp key(1~16) color_temp(2700~6400)\r\n");
+        cli_print("[CLI] Example: light_colortemp 1 2700\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[1], &key_value) || key_value < 1U ||
+        key_value > HOOCH_PROTOCOL_DIMMER_LIGHT_KEY_COUNT) {
+        cli_print("[CLI] Invalid key, use 1~16\r\n");
+        return;
+    }
+
+    if (!cli_parse_u16_arg(argv[2], &color_temp_value) ||
+        color_temp_value < 2700U || color_temp_value > 6400U) {
+        cli_print("[CLI] Invalid color temp, use 2700~6400\r\n");
+        return;
+    }
+
+    result = HOOCH_PROTOCOL_DimmerLight_SendColorTemperature(
+        (HOOCH_PROTOCOL_DimmerLightKey_t)key_value, color_temp_value);
+
+    snprintf(buf, sizeof(buf), "[CLI] light_colortemp result: %u\r\n", (unsigned int)result);
+    cli_print(buf);
+}
+
+/**
+ * @brief 窗帘类型4全量上报：key(1~3) state(0-打开 1-暂停 2-关闭) set_travel current_travel
+ */
+static void cli_cmd_curtain_state(int argc, char *argv[])
+{
+    uint8_t key_value;
+    uint8_t state_value;
+    uint8_t set_travel_value;
+    uint8_t current_travel_value;
+    HOOCH_PROTOCOL_CurtainResult_t result;
+    char buf[64];
+
+    if (argc != 5) {
+        cli_print("[CLI] Usage: curtain_state key(1~3) state(0/1/2) set(0~100) cur(0~100)\r\n");
+        cli_print("[CLI] Example: curtain_state 1 0 100 60\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[1], &key_value) || key_value < 1U || key_value > 3U) {
+        cli_print("[CLI] Invalid key, use 1~3\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[2], &state_value) || state_value > 2U) {
+        cli_print("[CLI] Invalid state, use 0/1/2\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[3], &set_travel_value) || set_travel_value > 100U) {
+        cli_print("[CLI] Invalid set travel, use 0~100\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[4], &current_travel_value) || current_travel_value > 100U) {
+        cli_print("[CLI] Invalid current travel, use 0~100\r\n");
+        return;
+    }
+
+    result = HOOCH_PROTOCOL_Curtain_SendState(
+        (HOOCH_PROTOCOL_CurtainKey_t)key_value,
+        state_value,
+        set_travel_value,
+        current_travel_value);
+
+    snprintf(buf, sizeof(buf), "[CLI] curtain_state result: %u\r\n", (unsigned int)result);
+    cli_print(buf);
+}
+
+/**
+ * @brief 空调开关控制：ac_power ch(1~16) state(0/1)
+ */
+static void cli_cmd_ac_power(int argc, char *argv[])
+{
+    uint8_t channel_value;
+    uint8_t state_value;
+    HOOCH_PROTOCOL_AirConditionerResult_t result;
+    char buf[64];
+
+    if (argc != 3) {
+        cli_print("[CLI] Usage: ac_power ch(1~16) state(0/1)\r\n");
+        cli_print("[CLI] Example: ac_power 1 1\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[1], &channel_value) || channel_value < 1U || channel_value > 16U) {
+        cli_print("[CLI] Invalid channel, use 1~16\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[2], &state_value) || state_value > 1U) {
+        cli_print("[CLI] Invalid state, use 0/1\r\n");
+        return;
+    }
+
+    result = HOOCH_PROTOCOL_AirConditioner_SendPower(
+        channel_value,
+        (state_value == 1U) ? HOOCH_PROTOCOL_AIR_CONDITIONER_POWER_ON
+                            : HOOCH_PROTOCOL_AIR_CONDITIONER_POWER_OFF);
+
+    snprintf(buf, sizeof(buf), "[CLI] ac_power result: %u\r\n", (unsigned int)result);
+    cli_print(buf);
+}
+
+/**
+ * @brief 空调模式控制：ac_mode ch(1~16) mode(1~4)
+ * @note  mode: 1-制冷 2-送风 3-除湿 4-制热
+ */
+static void cli_cmd_ac_mode(int argc, char *argv[])
+{
+    uint8_t channel_value;
+    uint8_t mode_value;
+    HOOCH_PROTOCOL_AirConditionerResult_t result;
+    char buf[64];
+
+    if (argc != 3) {
+        cli_print("[CLI] Usage: ac_mode ch(1~16) mode(1~4)\r\n");
+        cli_print("[CLI] mode: 1-cool 2-fan 3-dry 4-heat\r\n");
+        cli_print("[CLI] Example: ac_mode 1 1\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[1], &channel_value) || channel_value < 1U || channel_value > 16U) {
+        cli_print("[CLI] Invalid channel, use 1~16\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[2], &mode_value) || mode_value < 1U || mode_value > 4U) {
+        cli_print("[CLI] Invalid mode, use 1~4\r\n");
+        return;
+    }
+
+    result = HOOCH_PROTOCOL_AirConditioner_SendMode(
+        channel_value, (HOOCH_PROTOCOL_AirConditionerMode_t)mode_value);
+
+    snprintf(buf, sizeof(buf), "[CLI] ac_mode result: %u\r\n", (unsigned int)result);
+    cli_print(buf);
+}
+
+/**
+ * @brief 空调风速控制：ac_fan ch(1~16) fan(1~4)
+ * @note  fan: 1-自动 2-低风 3-中风 4-高风（协议值，内部转换为 HOOCH 风速枚举）
+ */
+static void cli_cmd_ac_fan(int argc, char *argv[])
+{
+    uint8_t channel_value;
+    uint8_t fan_value;
+    HOOCH_PROTOCOL_AirConditionerFanSpeed_t fan_speed;
+    HOOCH_PROTOCOL_AirConditionerResult_t result;
+    char buf[64];
+
+    if (argc != 3) {
+        cli_print("[CLI] Usage: ac_fan ch(1~16) fan(1~4)\r\n");
+        cli_print("[CLI] fan: 1-auto 2-low 3-mid 4-high\r\n");
+        cli_print("[CLI] Example: ac_fan 1 1\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[1], &channel_value) || channel_value < 1U || channel_value > 16U) {
+        cli_print("[CLI] Invalid channel, use 1~16\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[2], &fan_value) || fan_value < 1U || fan_value > 4U) {
+        cli_print("[CLI] Invalid fan, use 1~4\r\n");
+        return;
+    }
+
+    switch (fan_value) {
+    case 1U:  fan_speed = HOOCH_PROTOCOL_AIR_CONDITIONER_FAN_SPEED_AUTO;   break;
+    case 2U:  fan_speed = HOOCH_PROTOCOL_AIR_CONDITIONER_FAN_SPEED_LOW;    break;
+    case 3U:  fan_speed = HOOCH_PROTOCOL_AIR_CONDITIONER_FAN_SPEED_MEDIUM; break;
+    default:  fan_speed = HOOCH_PROTOCOL_AIR_CONDITIONER_FAN_SPEED_HIGH;   break;
+    }
+
+    result = HOOCH_PROTOCOL_AirConditioner_SendFanSpeed(channel_value, fan_speed);
+
+    snprintf(buf, sizeof(buf), "[CLI] ac_fan result: %u\r\n", (unsigned int)result);
+    cli_print(buf);
+}
+
+/**
+ * @brief 空调温度控制：ac_temp ch(1~16) temp(16~32)
+ */
+static void cli_cmd_ac_temp(int argc, char *argv[])
+{
+    uint8_t channel_value;
+    uint16_t temperature_value;
+    HOOCH_PROTOCOL_AirConditionerResult_t result;
+    char buf[64];
+
+    if (argc != 3) {
+        cli_print("[CLI] Usage: ac_temp ch(1~16) temp(16~32)\r\n");
+        cli_print("[CLI] Example: ac_temp 1 26\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[1], &channel_value) || channel_value < 1U || channel_value > 16U) {
+        cli_print("[CLI] Invalid channel, use 1~16\r\n");
+        return;
+    }
+
+    if (!cli_parse_u16_arg(argv[2], &temperature_value) ||
+        temperature_value < 16U || temperature_value > 32U) {
+        cli_print("[CLI] Invalid temperature, use 16~32\r\n");
+        return;
+    }
+
+    result = HOOCH_PROTOCOL_AirConditioner_SendTemperature(channel_value, temperature_value);
+
+    snprintf(buf, sizeof(buf), "[CLI] ac_temp result: %u\r\n", (unsigned int)result);
+    cli_print(buf);
+}
+
+/**
  * @brief 86 盒子模组：上报重置状态(0x86)
  * @note  触发 HOOCH_PROTOCOL_SETTING_REPORT_EVENT_RESET,
  *        由 86box setting_report 回调发送 0x86 重置状态帧给全面屏
@@ -194,6 +539,55 @@ static void cli_cmd_xm86_reset_module(int argc, char *argv[])
 }
 
 /**
+ * @brief 86 盒子模组：直接下发一帧 0x44 自定义参数帧(现场调试用)
+ * @note  xm86_raw <rt> <type> <id> <seq> <subcmd> [d0 ... d7]
+ *        rt = 上报类型: 0-本地设备 / 1-米家设备
+ */
+static void cli_cmd_xm86_raw(int argc, char *argv[])
+{
+    uint8_t params[8];
+    uint8_t report_type;
+    uint8_t type;
+    uint8_t id;
+    uint8_t seq;
+    uint8_t subcmd;
+    uint8_t count = 0U;
+    uint8_t result;
+    int i;
+    char buf[80];
+
+    if (argc < 6) {
+        cli_print("[CLI] Usage: xm86_raw rt type id seq subcmd [d0..d7]\r\n");
+        cli_print("[CLI] rt: 0=local 1=mijia; Example: xm86_raw 0 0xB1 1 1 1 1\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[1], &report_type) || !cli_parse_u8_arg(argv[2], &type) ||
+        !cli_parse_u8_arg(argv[3], &id) || !cli_parse_u8_arg(argv[4], &seq) ||
+        !cli_parse_u8_arg(argv[5], &subcmd)) {
+        cli_print("[CLI] Invalid header, use 0~255\r\n");
+        return;
+    }
+
+    for (i = 6; (i < argc) && (count < (uint8_t)sizeof(params)); i++) {
+        if (!cli_parse_u8_arg(argv[i], &params[count])) {
+            cli_print("[CLI] Invalid data byte, use 0~255\r\n");
+            return;
+        }
+        count++;
+    }
+
+    result = xiaomi_86box_send_report_ex(report_type, type, id, seq, subcmd,
+                                         params, count);
+
+    snprintf(buf, sizeof(buf), "[CLI] xm86_raw rt=%u type=0x%02X id=%u seq=%u sub=0x%02X len=%u result: %u\r\n",
+             (unsigned int)report_type, (unsigned int)type, (unsigned int)id,
+             (unsigned int)seq, (unsigned int)subcmd, (unsigned int)count,
+             (unsigned int)result);
+    cli_print(buf);
+}
+
+/**
  * @brief 情景上报：发送指定按键(1~8)的场景触发
  */
 static void cli_cmd_tuya_scene(int argc, char *argv[])
@@ -220,9 +614,47 @@ static void cli_cmd_tuya_scene(int argc, char *argv[])
 }
 
 /**
- * @brief 按键开关上报：上报指定按键(1~8)的开关状态(0/1)
+ * @brief 涂鸦获取天气：通过设置上报事件触发涂鸦天气/城市查询(0x3A)
+ * @note  type: 0-温湿度/天气概况+7天预报 1-风向 2-城市 3-区县，缺省为0
  */
-static void cli_cmd_tuya_key(int argc, char *argv[])
+static void cli_cmd_tuya_weather(int argc, char *argv[])
+{
+    uint8_t weather_type = 0U;
+    HOOCH_PROTOCOL_SettingReportEvent_t event = HOOCH_PROTOCOL_SETTING_REPORT_EVENT_GET_WEATHER;
+    HOOCH_PROTOCOL_SettingResult_t result;
+    char buf[80];
+
+    if (argc > 2) {
+        cli_print("[CLI] Usage: tuya_weather [type(0~3)]\r\n");
+        cli_print("[CLI] type: 0-weather 1-wind 2-city 3-area\r\n");
+        return;
+    }
+
+    if (argc == 2) {
+        if (!cli_parse_u8_arg(argv[1], &weather_type) || weather_type > 3U) {
+            cli_print("[CLI] Invalid type, use 0~3\r\n");
+            return;
+        }
+    }
+
+    switch (weather_type) {
+    case 0U:  event = HOOCH_PROTOCOL_SETTING_REPORT_EVENT_GET_WEATHER; break;
+    case 1U:  event = HOOCH_PROTOCOL_SETTING_REPORT_EVENT_GET_WIND;    break;
+    case 2U:  event = HOOCH_PROTOCOL_SETTING_REPORT_EVENT_GET_CITY;    break;
+    default:  event = HOOCH_PROTOCOL_SETTING_REPORT_EVENT_GET_AREA;    break;
+    }
+
+    result = HOOCH_PROTOCOL_SettingReport_Send(event, NULL, 0U);
+
+    snprintf(buf, sizeof(buf), "[CLI] tuya_weather type=%u event=%u result: %u\r\n",
+             (unsigned int)weather_type, (unsigned int)event, (unsigned int)result);
+    cli_print(buf);
+}
+
+/**
+ * @brief 按键开关上报：上报指定按键(1~16)的开关状态(0/1)
+ */
+static void cli_cmd_key_status(int argc, char *argv[])
 {
     uint8_t key_value;
     uint8_t state_value;
@@ -230,13 +662,14 @@ static void cli_cmd_tuya_key(int argc, char *argv[])
     char buf[64];
 
     if (argc != 3) {
-        cli_print("[CLI] Usage: tuya_key key(1~8) state(0/1)\r\n");
-        cli_print("[CLI] Example: tuya_key 1 1\r\n");
+        cli_print("[CLI] Usage: key_status key(1~16) state(0/1)\r\n");
+        cli_print("[CLI] Example: key_status 1 1\r\n");
         return;
     }
 
-    if (!cli_parse_u8_arg(argv[1], &key_value) || key_value < 1U || key_value > 8U) {
-        cli_print("[CLI] Invalid key, use 1~8\r\n");
+    if (!cli_parse_u8_arg(argv[1], &key_value) || key_value < 1U ||
+        key_value > HOOCH_PROTOCOL_KEY_STATUS_KEY_COUNT) {
+        cli_print("[CLI] Invalid key, use 1~16\r\n");
         return;
     }
 
@@ -250,7 +683,43 @@ static void cli_cmd_tuya_key(int argc, char *argv[])
         (state_value == 1U) ? HOOCH_PROTOCOL_KEY_STATUS_STATE_ON
                             : HOOCH_PROTOCOL_KEY_STATUS_STATE_OFF);
 
-    snprintf(buf, sizeof(buf), "[CLI] tuya_key result: %u\r\n", (unsigned int)result);
+    snprintf(buf, sizeof(buf), "[CLI] key_status result: %u\r\n", (unsigned int)result);
+    cli_print(buf);
+}
+
+/**
+ * @brief 无线面板开关上报：上报指定按键(1~3)的开关状态(0/1)
+ */
+static void cli_cmd_wireless_panel(int argc, char *argv[])
+{
+    uint8_t key_value;
+    uint8_t state_value;
+    HOOCH_PROTOCOL_WirelessPanel86boxResult_t result;
+    char buf[64];
+
+    if (argc != 3) {
+        cli_print("[CLI] Usage: wireless_panel key(1~3) state(0/1)\r\n");
+        cli_print("[CLI] Example: wireless_panel 1 1\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[1], &key_value) || key_value < 1U ||
+        key_value > HOOCH_PROTOCOL_WIRELESS_PANEL_86BOX_KEY_COUNT) {
+        cli_print("[CLI] Invalid key, use 1~3\r\n");
+        return;
+    }
+
+    if (!cli_parse_u8_arg(argv[2], &state_value) || state_value > 1U) {
+        cli_print("[CLI] Invalid state, use 0/1\r\n");
+        return;
+    }
+
+    result = HOOCH_PROTOCOL_WirelessPanel_ReportState_86box(
+        (HOOCH_PROTOCOL_WirelessPanel86boxKey_t)key_value,
+        (state_value == 1U) ? HOOCH_PROTOCOL_WIRELESS_PANEL_86BOX_STATE_ON
+                            : HOOCH_PROTOCOL_WIRELESS_PANEL_86BOX_STATE_OFF);
+
+    snprintf(buf, sizeof(buf), "[CLI] wireless_panel result: %u\r\n", (unsigned int)result);
     cli_print(buf);
 }
 
@@ -319,8 +788,12 @@ void Hooch_CLI_Init(void)
     cli_print("\r\n");
     cli_print("========================================\r\n");
     cli_print("  Hooch CLI v1.0\r\n");
-    cli_print("  Commands: tuya_join / tuya_scene key(1~8) / tuya_key key(1~8) state(0/1) / tuya_unsup mask(bit0~bit9)\r\n");
-    cli_print("             xm86_reset / xm86_reset_module\r\n");
+    cli_print("  Commands: key_status / light_status  key(1~16) state(0/1)\r\n");
+    cli_print("            wireless_panel key(1~3) state(0/1)\r\n");
+    cli_print("            light_brightness key(1~16) 1~100 / light_colortemp key(1~16) 2700~6400\r\n");
+    cli_print("            tuya_join / tuya_weather [type(0~3)] / tuya_scene key(1~8) / tuya_unsup mask(bit0~bit9)\r\n");
+    cli_print("            ac_power ch state(0/1) / ac_mode ch mode(1~4) / ac_fan ch fan(1~4) / ac_temp ch temp(16~32)\r\n");
+    cli_print("             xm86_reset / xm86_reset_module / xm86_raw rt type id seq subcmd [d0..d7]\r\n");
     cli_print("========================================\r\n");
     cli_print(CLI_PROMPT);
 }

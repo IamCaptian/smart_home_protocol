@@ -47,16 +47,8 @@ extern float hooch_charsToFloat(const uint8_t *chars);
 
 
 /* ---------------- 协议编译开关 ----------------
- * 置 0 时对应协议模块被整段条件编译掉，只保留 init / process / send / rxcallback
- * 四个空实现，因此调用方(main.c、stm32f1xx_it.c)无需屏蔽任何代码，
- * 也不会有收发行为，更不会占用 Flash 与 RAM。 */
-#ifndef HOOCH_PROTOCOL_ENABLE_HF_WIRED_CONTROLLER_485
-#define HOOCH_PROTOCOL_ENABLE_HF_WIRED_CONTROLLER_485 0  /* HF线控器 MODBUS-RTU 协议 */
-#endif
-
-#ifndef HOOCH_PROTOCOL_ENABLE_HF_CENTRAL_CONTROL_485
-#define HOOCH_PROTOCOL_ENABLE_HF_CENTRAL_CONTROL_485 1   /* HF集控器 自定义485 协议 */
-#endif
+ * 已统一到 hooch_protocol_config.h，请在该文件中配置各协议模块的启用/裁剪，
+ * 模块关闭时由 hooch_protocol_stub.c 提供空实现。 */
 
 #ifdef __cplusplus
 }

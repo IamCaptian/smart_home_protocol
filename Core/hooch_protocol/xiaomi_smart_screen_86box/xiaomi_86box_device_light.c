@@ -1,7 +1,12 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX
+
 /*
  * Xiaomi 86 Box — 灯光设备处理
  */
 #include "xiaomi_86box_device_light.h"
+#include "xiaomi_86box_device_setting.h"
 #include "hooch_protocol.h"
 
 static uint8_t xiaomi_86box_light_handle_switch(const xiaomi_86box_device_header_t *header,
@@ -127,9 +132,7 @@ uint8_t xiaomi_86box_device_light_handle(const xiaomi_86box_device_header_t *hea
     case XIAOMI_86BOX_LIGHT_POWER_ON:
         if (params_len >= 1U)
         {
-            xiaomi_86box_cache_set(header->device_type, key, XIAOMI_86BOX_CACHE_POWER_ON, params[0]);
-            xiaomi_86box_dispatch_setting(HOOCH_PROTOCOL_SETTING_ITEM_KEY_POWER_ON_STATUS,
-                                          params[0], HOOCH_PROTOCOL_SETTING_PAGE_INVALID);
+            xiaomi_86box_setting_dispatch_power_on(header->device_type, key, params[0]);
         }
         break;
 
@@ -163,3 +166,5 @@ uint8_t xiaomi_86box_device_light_report_all(const xiaomi_86box_device_header_t 
 
     return 1U;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX */

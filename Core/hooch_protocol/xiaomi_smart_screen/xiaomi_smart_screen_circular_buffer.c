@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_XIAOMI_SMART_SCREEN
+
 #include "xiaomi_smart_screen_circular_bufferc.h"
 #include "xiaomi_smart_screen_handle.h"
 #include "hooch_protocol.h"
@@ -1416,3 +1420,5 @@ unsigned char xiaoni_smart_screen_get_version(void)
 {
     return module_version;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_XIAOMI_SMART_SCREEN */

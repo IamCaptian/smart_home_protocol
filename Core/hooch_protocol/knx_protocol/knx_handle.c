@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_KNX
+
 /*
  * KNX Panel Communication Protocol (V2.4) - Frame Dispatch Layer
  *
@@ -1543,3 +1547,5 @@ void knx_summary_emit(const char *function_desc, const KNX_Frame_t *frame)
 #endif
 
 
+
+#endif /* HOOCH_PROTOCOL_ENABLE_KNX */

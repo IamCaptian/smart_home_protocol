@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_KNX
+
 #include "knx_protocol_uart.h"
 #include "knx_handle.h"
 #include "hooch_protocol.h"
@@ -1858,3 +1862,5 @@ uint8_t knx_send_curtain_control_u8(uint8_t device_no,
                                     &value,
                                     1U);
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_KNX */

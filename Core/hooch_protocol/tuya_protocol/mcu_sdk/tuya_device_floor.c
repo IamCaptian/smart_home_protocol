@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_TUYA
+
 /*
  * Tuya DP Dispatch — Floor Heating (DP 130, 131, 132, 136)
  *
@@ -119,3 +123,5 @@ unsigned char tuya_dp_dispatch_floor(unsigned char dp_id, unsigned char dp_type,
     }
     return 0U;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_TUYA */

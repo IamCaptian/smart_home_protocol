@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_TUYA
+
 /*
  * Tuya DP Dispatch — Scene (DP 1-8)
  */
@@ -25,3 +29,5 @@ unsigned char tuya_dp_dispatch_scene(unsigned char dp_id, unsigned char dp_type,
     }
     return 0U;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_TUYA */

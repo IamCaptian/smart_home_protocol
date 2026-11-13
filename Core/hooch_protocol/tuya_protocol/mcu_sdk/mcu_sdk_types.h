@@ -105,7 +105,7 @@ typedef struct TUYA_WEATHER_FORECAST {
 } TUYA_WEATHER_FORECAST_T;
 
 typedef struct TUYA_WEATHER_WIND {
-    unsigned char speed;                    /* 风速 */
+    unsigned short speed;                   /* 风速(2 字节大端原值) */
     unsigned char dir;                      /* 风向 */
     unsigned char level;                    /* 风级 */
 } TUYA_WEATHER_WIND_T;

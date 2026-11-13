@@ -340,7 +340,7 @@
               <MiscControls></MiscControls>
               <Define>USE_HAL_DRIVER,STM32F103xB</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;..\Core\hooch_protocol;..\Core\hooch_protocol\protocol_common;..\Core\hooch_protocol\hooch_auto_task;..\Core\hooch_protocol\tuya_protocol\mcu_sdk;..\Core\hooch_protocol\knx_protocol;..\Core\hooch_protocol\xiaomi_smart_screen;..\Core\hooch_protocol\xiaomi_smart_screen_86box;..\Core\hooch_protocol\hf_zxk_modbus_protocol;..\Core\hooch_protocol\hf_zjk_modbus_protocol;..\Core\lcd_probe</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;..\Core\hooch_protocol;..\Core\hooch_protocol\protocol_common;..\Core\hooch_protocol\hooch_auto_task;..\Core\hooch_protocol\tuya_protocol\mcu_sdk;..\Core\hooch_protocol\knx_protocol;..\Core\hooch_protocol\xiaomi_smart_screen;..\Core\hooch_protocol\xiaomi_smart_screen_86box;..\Core\hooch_protocol\hf_zxk_modbus_protocol;..\Core\hooch_protocol\hf_zjk_modbus_protocol;..\Core\hooch_protocol\tuya_wifi_ble_protocol;..\Core\lcd_probe</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -538,6 +538,11 @@
               <FilePath>..\Core\hooch_protocol\protocol_common\hooch_protocol_common.c</FilePath>
             </File>
             <File>
+              <FileName>hooch_protocol_stub.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\hooch_protocol\hooch_protocol_stub.c</FilePath>
+            </File>
+            <File>
               <FileName>hooch_dimmer_light_dispatch.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Core\hooch_protocol\hooch_dimmer_light_dispatch.c</FilePath>
@@ -618,6 +623,11 @@
               <FilePath>..\Core\hooch_protocol\hooch_scene_dispatch.c</FilePath>
             </File>
             <File>
+              <FileName>hooch_scene_key_name.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\hooch_protocol\hooch_scene_key_name.c</FilePath>
+            </File>
+            <File>
               <FileName>hooch_scene_report.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Core\hooch_protocol\hooch_scene_report.c</FilePath>
@@ -631,6 +641,16 @@
               <FileName>hooch_setting_report.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Core\hooch_protocol\hooch_setting_report.c</FilePath>
+            </File>
+            <File>
+              <FileName>hooch_wireless_panel_86box_dispatch.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\hooch_protocol\hooch_wireless_panel_86box_dispatch.c</FilePath>
+            </File>
+            <File>
+              <FileName>hooch_wireless_panel_86box_report.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\hooch_protocol\hooch_wireless_panel_86box_report.c</FilePath>
             </File>
             <File>
               <FileName>hooch_unsupported_attribute.c</FileName>
@@ -740,6 +760,46 @@
           </Files>
         </Group>
         <Group>
+          <GroupName>tuya_wifi_ble</GroupName>
+          <Files>
+            <File>
+              <FileName>mcu_api_ty_wifi_ble.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\hooch_protocol\tuya_wifi_ble_protocol\mcu_api_ty_wifi_ble.c</FilePath>
+            </File>
+            <File>
+              <FileName>protocol_ty_wifi_ble.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\hooch_protocol\tuya_wifi_ble_protocol\protocol_ty_wifi_ble.c</FilePath>
+            </File>
+            <File>
+              <FileName>system_ty_wifi_ble.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\hooch_protocol\tuya_wifi_ble_protocol\system_ty_wifi_ble.c</FilePath>
+            </File>
+            <File>
+              <FileName>tuya_wifi_ble_device_scene.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\hooch_protocol\tuya_wifi_ble_protocol\tuya_wifi_ble_device_scene.c</FilePath>
+            </File>
+            <File>
+              <FileName>tuya_wifi_ble_device_switch.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\hooch_protocol\tuya_wifi_ble_protocol\tuya_wifi_ble_device_switch.c</FilePath>
+            </File>
+            <File>
+              <FileName>tuya_wifi_ble_basic_setting.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\hooch_protocol\tuya_wifi_ble_protocol\tuya_wifi_ble_basic_setting.c</FilePath>
+            </File>
+            <File>
+              <FileName>tuya_wifi_ble_report_callbacks.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\hooch_protocol\tuya_wifi_ble_protocol\tuya_wifi_ble_report_callbacks.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
           <GroupName>knx</GroupName>
           <Files>
             <File>
@@ -831,6 +891,11 @@
               <FileName>xiaomi_86box_device_common.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Core\hooch_protocol\xiaomi_smart_screen_86box\xiaomi_86box_device_common.c</FilePath>
+            </File>
+            <File>
+              <FileName>xiaomi_86box_device_setting.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\hooch_protocol\xiaomi_smart_screen_86box\xiaomi_86box_device_setting.c</FilePath>
             </File>
             <File>
               <FileName>xiaomi_86box_device_light.c</FileName>

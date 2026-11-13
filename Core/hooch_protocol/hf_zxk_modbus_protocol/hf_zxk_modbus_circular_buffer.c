@@ -1,8 +1,10 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_HF_ZXK_MODBUS
+
 #include "hf_zxk_modbus_circular_buffer.h"
 #include "hf_zxk_modbus_handle.h"
 #include "hooch_protocol_common.h"
-
-#if HOOCH_PROTOCOL_ENABLE_HF_WIRED_CONTROLLER_485
 
 extern UART_HandleTypeDef huart2;
 
@@ -882,60 +884,4 @@ uint8_t hf_zxk_modbus_uart_send_pdu(const uint8_t *pdu, uint16_t pdu_len)
     return 0U;
 }
 
-#else /* HOOCH_PROTOCOL_ENABLE_HF_WIRED_CONTROLLER_485 */
-
-/* 线控器协议关闭：只保留空实现，调用方无需屏蔽代码，也不占用 Flash / RAM */
-
-void hf_zxk_modbus_uart_init(void)
-{
-}
-
-void hf_zxk_modbus_uart_process(void)
-{
-}
-
-uint8_t hf_zxk_modbus_uart_send_pdu(const uint8_t *pdu, uint16_t pdu_len)
-{
-    (void)pdu;
-    (void)pdu_len;
-    return 1U;
-}
-
-void hf_zxk_modbus_uart_rxcallback(uint8_t data)
-{
-    (void)data;
-}
-
-void hf_zxk_modbus_set_enable(uint8_t enable)
-{
-    (void)enable;
-}
-
-uint8_t hf_zxk_modbus_get_enable(void)
-{
-    return 0U;
-}
-
-uint8_t hf_zxk_modbus_query_performance(uint8_t slave_addr)
-{
-    (void)slave_addr;
-    return 1U;
-}
-
-uint8_t hf_zxk_modbus_query_unit_status(uint8_t slave_addr, uint16_t reg_count)
-{
-    (void)slave_addr;
-    (void)reg_count;
-    return 1U;
-}
-
-void hf_zxk_modbus_set_query_addr(uint8_t slave_addr)
-{
-    (void)slave_addr;
-}
-
-void hf_zxk_modbus_query_notify_performance_received(void)
-{
-}
-
-#endif /* HOOCH_PROTOCOL_ENABLE_HF_WIRED_CONTROLLER_485 */
+#endif /* HOOCH_PROTOCOL_ENABLE_HF_ZXK_MODBUS */

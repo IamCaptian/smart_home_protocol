@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX
+
 /*
  * Xiaomi 86 Box — 情景开关设备处理
  */
@@ -30,3 +34,5 @@ uint8_t xiaomi_86box_device_scene_handle(const xiaomi_86box_device_header_t *hea
 
     return 1U;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX */

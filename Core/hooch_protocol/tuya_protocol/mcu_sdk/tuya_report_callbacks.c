@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_TUYA
+
 /***********************************************************
  * @file     tuya_report_callbacks.c
  * @brief    涂鸦上报回调实现：将 Hooch 协议层上报数据转换为涂鸦 DP 更新
@@ -1012,3 +1016,5 @@ void tuya_query_weather(unsigned char type)
     uart_send_frame(payload_len);
 }
 
+
+#endif /* HOOCH_PROTOCOL_ENABLE_TUYA */

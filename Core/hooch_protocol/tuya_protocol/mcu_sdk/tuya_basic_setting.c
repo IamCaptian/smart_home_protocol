@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_TUYA
+
 /*
  * Tuya DP Dispatch — Basic Settings (DP 140, 141, 142, 143, 144, 146, 148, 149)
  *
@@ -149,13 +153,30 @@ static unsigned char handle_base_set(unsigned short dp_len, unsigned char *dp_da
         { HOOCH_PROTOCOL_SETTING_ITEM_VIBRATION_SWITCH,         1U,  1U },
         { HOOCH_PROTOCOL_SETTING_ITEM_SENSOR_REPORT,            2U,  1U },
         { HOOCH_PROTOCOL_SETTING_ITEM_SENSOR_SWITCH,            3U,  1U },
-        { HOOCH_PROTOCOL_SETTING_ITEM_SENSOR_COUNTDOWN,         4U,  1U },
+        { HOOCH_PROTOCOL_SETTING_ITEM_SCREEN_OFF_TIME,          4U,  1U },
         { HOOCH_PROTOCOL_SETTING_ITEM_SENSOR_SENSITIVITY,       5U,  1U },
         { HOOCH_PROTOCOL_SETTING_ITEM_INDICATOR_LIGHT_COLOR,    6U,  3U }, /* RGB888: dp[6]/dp[7]/dp[8] */
         { HOOCH_PROTOCOL_SETTING_ITEM_BACKLIGHT_BRIGHTNESS,     9U,  1U }, /* 指示灯亮度 */
         { HOOCH_PROTOCOL_SETTING_ITEM_SCREEN_BRIGHTNESS,        10U, 1U }, /* 背光亮度 */
         { HOOCH_PROTOCOL_SETTING_ITEM_INDICATOR_LIGHT_SWITCH,   11U, 1U }, /* 关闭指示灯 */
         { HOOCH_PROTOCOL_SETTING_ITEM_SCREENSAVER_TYPE,         12U, 1U }, /* 屏幕待机样式 */
+    };
+
+    /* 屏幕待机样式: 涂鸦 0=待机熄屏, 1~12=类型一~类型十二 */
+    static const HOOCH_PROTOCOL_SettingStandbyStyle_t standby_style_map[] = {
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_OFF,              /* 0  待机熄屏 */
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_1,    /* 1  类型一 */
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_2,    /* 2  类型二 */
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_3,    /* 3  类型三 */
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_4,    /* 4  类型四 */
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_5,    /* 5  类型五 */
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_6,    /* 6  类型六 */
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_7,    /* 7  类型七 */
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_8,    /* 8  类型八 */
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_9,    /* 9  类型九 */
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_10,   /* 10 类型十 */
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_11,   /* 11 类型十一 */
+        HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_12,   /* 12 类型十二 */
     };
     unsigned char i;
 
@@ -174,6 +195,22 @@ static unsigned char handle_base_set(unsigned short dp_len, unsigned char *dp_da
         } else {
             sf.value = dp_data[offset];
         }
+
+        /* 熄屏时间: 0 表示永不熄屏, 非 0 表示按数值熄屏, 数值放入 value */
+        if (dispatch_table[i].item == HOOCH_PROTOCOL_SETTING_ITEM_SCREEN_OFF_TIME) {
+            sf.screen_off_time_type = (sf.value == 0U)
+                                    ? HOOCH_PROTOCOL_SETTING_SCREEN_OFF_TIME_NEVER
+                                    : HOOCH_PROTOCOL_SETTING_SCREEN_OFF_TIME_VALUE;
+        }
+
+        /* 屏幕待机样式: 按涂鸦 0~12 映射到待机样式枚举, 超出范围不下发 */
+        if (dispatch_table[i].item == HOOCH_PROTOCOL_SETTING_ITEM_SCREENSAVER_TYPE) {
+            if (sf.value >= sizeof(standby_style_map) / sizeof(standby_style_map[0])) {
+                continue;
+            }
+            sf.value = (uint32_t)standby_style_map[sf.value];
+        }
+
         sf.source = HOOCH_PROTOCOL_SOURCE_TUYA;
         (void)HOOCH_PROTOCOL_Setting_SetFrame(&sf);
     }
@@ -418,3 +455,5 @@ unsigned char tuya_dp_dispatch_setting(unsigned char dp_id, unsigned char dp_typ
     }
     return 0U;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_TUYA */

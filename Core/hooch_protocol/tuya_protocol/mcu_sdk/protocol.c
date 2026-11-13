@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_TUYA
+
 /***********************************************************
  * @file     protocol.c
  * @brief    define:            command related define.
@@ -4100,3 +4104,5 @@ static void specific_dp_update(unsigned char dp_id)
     }
 }
 /* -END OF FILE-  */
+
+#endif /* HOOCH_PROTOCOL_ENABLE_TUYA */

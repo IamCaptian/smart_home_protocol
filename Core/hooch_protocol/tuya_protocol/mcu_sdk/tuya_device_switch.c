@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_TUYA
+
 /*
  * Tuya DP Dispatch — Switch / Key Status (DP 157-160, 28-29, 137-138)
  *
@@ -40,3 +44,5 @@ unsigned char tuya_dp_dispatch_switch(unsigned char dp_id, unsigned char dp_type
 
     return 1U;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_TUYA */

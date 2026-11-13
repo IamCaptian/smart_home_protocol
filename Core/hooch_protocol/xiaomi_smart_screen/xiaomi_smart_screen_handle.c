@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_XIAOMI_SMART_SCREEN
+
 
 
 
@@ -24,6 +28,29 @@ static void xiaomi_smart_screen_setting_frame_reset(HOOCH_PROTOCOL_SettingFrame_
     setting_frame->param4 = 0xFFU;
     setting_frame->item = HOOCH_PROTOCOL_SETTING_ITEM_INVALID;
     setting_frame->value = 0U;
+}
+
+/* 小米熄屏模式 → 待机样式:
+ * 1时钟 2息屏 3微亮 4柔和 5高亮 6随机(不处理) 7~14待机画面1~8 */
+static HOOCH_PROTOCOL_SettingStandbyStyle_t xiaomi_smart_screen_standby_style_from_raw(unsigned char raw)
+{
+    switch (raw)
+    {
+    case 1U:  return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_CLOCK;
+    case 2U:  return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_OFF;
+    case 3U:  return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_DIM;
+    case 4U:  return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SOFT;
+    case 5U:  return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_HIGHLIGHT;
+    case 7U:  return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_1;
+    case 8U:  return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_2;
+    case 9U:  return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_3;
+    case 10U: return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_4;
+    case 11U: return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_5;
+    case 12U: return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_6;
+    case 13U: return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_7;
+    case 14U: return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_SCREENSAVER_8;
+    default:  return HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_INVALID;
+    }
 }
 
 void xiaomi_smart_screen_handle_frame(Frame_t *frame)
@@ -504,9 +531,12 @@ static void xiaomi_smart_screen_handle_custom_config_3(Frame_t *frame)
             HOOCH_PROTOCOL_SettingFrame_t setting_frame;
             xiaomi_smart_screen_setting_frame_reset(&setting_frame);
             setting_frame.source = HOOCH_PROTOCOL_SOURCE_XIAOMI;
-            setting_frame.item = HOOCH_PROTOCOL_SETTING_ITEM_SCREEN_OFF_EFFECT;
-            setting_frame.value = frame->data[3];
-            HOOCH_PROTOCOL_Setting_SetFrame(&setting_frame);
+            setting_frame.item = HOOCH_PROTOCOL_SETTING_ITEM_SCREENSAVER_TYPE;
+            setting_frame.value = (uint32_t)xiaomi_smart_screen_standby_style_from_raw(frame->data[3]);
+            if (setting_frame.value != (uint32_t)HOOCH_PROTOCOL_SETTING_STANDBY_STYLE_INVALID)
+            {
+                HOOCH_PROTOCOL_Setting_SetFrame(&setting_frame);
+            }
             setting_frame.item = HOOCH_PROTOCOL_SETTING_ITEM_SCREEN_OFF_TIME;
             if(frame->data[4] == 0U) /*永不熄灭*/
             {
@@ -1006,3 +1036,5 @@ uint8_t xiaoni_smart_screen_send_report_status(xiaomi_screen_subcmd_t dp)
     frame.data[2] = (uint8_t)dp;
     return xiaoni_smart_screen_uart_sendframe(&frame);
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_XIAOMI_SMART_SCREEN */

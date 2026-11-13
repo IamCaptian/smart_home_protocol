@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX
+
 /*
  * Xiaomi 86 Box — 窗帘设备处理
  */
@@ -135,3 +139,5 @@ uint8_t xiaomi_86box_device_curtain_report_all(const xiaomi_86box_device_header_
 
     return 1U;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX */

@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX
+
 /*
  * Xiaomi 86 Box — 帧分发与应答层
  *
@@ -12,9 +16,11 @@
  *   xiaomi_86box_device_scene.c      情景开关
  *   xiaomi_86box_device_radar.c      人存在雷达
  *   xiaomi_86box_device_ble.c        BLE 基本资料/屏显参数
+ *   xiaomi_86box_device_setting.c    设置项(互控/上电状态/按键模式/名称)
  */
 #include "xiaomi_smart_screen_86box_handle.h"
 #include "xiaomi_86box_device_common.h"
+#include "xiaomi_86box_device_setting.h"
 #include "xiaomi_86box_device_light.h"
 #include "xiaomi_86box_device_switch.h"
 #include "xiaomi_86box_device_curtain.h"
@@ -91,12 +97,13 @@ void xiaomi_86box_reply_no_param_frame(uint8_t command)
     (void)xiaomi_86box_uart_send_frame(&reply);
 }
 
-uint8_t xiaomi_86box_send_report(uint8_t device_type,
-                                 uint8_t device_id,
-                                 uint8_t seq_id,
-                                 uint8_t subcmd,
-                                 const uint8_t *params,
-                                 uint16_t params_len)
+uint8_t xiaomi_86box_send_report_ex(uint8_t report_type,
+                                    uint8_t device_type,
+                                    uint8_t device_id,
+                                    uint8_t seq_id,
+                                    uint8_t subcmd,
+                                    const uint8_t *params,
+                                    uint16_t params_len)
 {
     XIAOMI_86BOX_Frame_t frame;
     uint16_t index = 0U;
@@ -110,7 +117,7 @@ uint8_t xiaomi_86box_send_report(uint8_t device_type,
     frame.version = xiaomi_86box_get_version();
     frame.command = (uint8_t)XIAOMI_86BOX_CMD_DEVICE_CONTROL;
 
-    frame.data[index++] = 1U;               /* 上报类型: 1=米家设备 */
+    frame.data[index++] = report_type;      /* 上报类型: 0=本地设备 1=米家设备 */
     frame.data[index++] = device_type;
     frame.data[index++] = device_id;
     frame.data[index++] = seq_id;
@@ -124,6 +131,17 @@ uint8_t xiaomi_86box_send_report(uint8_t device_type,
 
     frame.data_len = index;
     return xiaomi_86box_uart_send_frame(&frame);
+}
+
+uint8_t xiaomi_86box_send_report(uint8_t device_type,
+                                 uint8_t device_id,
+                                 uint8_t seq_id,
+                                 uint8_t subcmd,
+                                 const uint8_t *params,
+                                 uint16_t params_len)
+{
+    return xiaomi_86box_send_report_ex(1U, device_type, device_id, seq_id,
+                                       subcmd, params, params_len);
 }
 
 /* ============================ 获取所有状态 ============================ */
@@ -169,6 +187,89 @@ static void xiaomi_86box_reply_all_state(const XIAOMI_86BOX_Frame_t *request,
 
 /* ============================ 名称信息 ============================ */
 
+/* 把名称拷贝到设备描述符缓冲区(按 desc_size 截断并补 '\0') */
+static void xiaomi_86box_fill_device_desc(uint8_t *desc, uint16_t desc_size,
+                                          const char *name)
+{
+    size_t len;
+
+    if ((desc == NULL) || (desc_size == 0U) || (name == NULL))
+    {
+        return;
+    }
+
+    len = strlen(name);
+    if (len > (size_t)(desc_size - 1U))
+    {
+        len = (size_t)(desc_size - 1U);
+    }
+
+    memcpy(desc, name, len);
+    desc[len] = '\0';
+}
+
+/* 名称通过各设备的设备描述符控制项同步下发 */
+static void xiaomi_86box_dispatch_device_descriptor(uint8_t device_type,
+                                                    uint8_t device_id,
+                                                    const char *name)
+{
+    if (name == NULL)
+    {
+        return;
+    }
+
+    if (xiaomi_86box_is_light_type(device_type) != 0U)
+    {
+        HOOCH_PROTOCOL_DimmerLightFrame_t frame;
+
+        memset(&frame, 0, sizeof(frame));
+        frame.key = (HOOCH_PROTOCOL_DimmerLightKey_t)device_id;
+        frame.control_item = HOOCH_PROTOCOL_DIMMER_LIGHT_CONTROL_ITEM_DEVICE_DESCRIPTOR;
+        frame.source = HOOCH_PROTOCOL_SOURCE_XIAOMI;
+        xiaomi_86box_fill_device_desc(frame.device_desc,
+                                      (uint16_t)sizeof(frame.device_desc), name);
+        (void)HOOCH_PROTOCOL_DimmerLight_DispatchFrame(&frame);
+    }
+    else if (device_type == XIAOMI_86BOX_DEV_CURTAIN)
+    {
+        HOOCH_PROTOCOL_CurtainFrame_t frame;
+
+        memset(&frame, 0, sizeof(frame));
+        frame.key = (HOOCH_PROTOCOL_CurtainKey_t)device_id;
+        frame.control_item = HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_DEVICE_DESCRIPTOR;
+        frame.source = HOOCH_PROTOCOL_SOURCE_XIAOMI;
+        xiaomi_86box_fill_device_desc(frame.device_desc,
+                                      (uint16_t)sizeof(frame.device_desc), name);
+        (void)HOOCH_PROTOCOL_Curtain_DispatchFrame(&frame);
+    }
+    else if (device_type == XIAOMI_86BOX_DEV_AIR_CONDITIONER)
+    {
+        HOOCH_PROTOCOL_AirConditionerFrame_t frame;
+
+        HOOCH_PROTOCOL_AirConditioner_ClearFrame(&frame);
+        frame.channel = device_id;
+        frame.control_item = HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_DEVICE_DESC;
+        frame.source = HOOCH_PROTOCOL_SOURCE_XIAOMI;
+        xiaomi_86box_fill_device_desc(frame.device_desc,
+                                      (uint16_t)sizeof(frame.device_desc), name);
+        (void)HOOCH_PROTOCOL_AirConditioner_DispatchFrame(&frame);
+    }
+    else if (device_type == XIAOMI_86BOX_DEV_86_SWITCH)
+    {
+        HOOCH_PROTOCOL_WirelessPanel86boxFrame_t frame;
+
+        memset(&frame, 0, sizeof(frame));
+        frame.key = (HOOCH_PROTOCOL_WirelessPanel86boxKey_t)device_id;
+        frame.state = HOOCH_PROTOCOL_WIRELESS_PANEL_86BOX_STATE_OFF;
+        frame.control_item =
+            HOOCH_PROTOCOL_WIRELESS_PANEL_86BOX_CONTROL_ITEM_DEVICE_DESCRIPTOR;
+        frame.source = HOOCH_PROTOCOL_SOURCE_XIAOMI;
+        xiaomi_86box_fill_device_desc(frame.device_desc,
+                                      (uint16_t)sizeof(frame.device_desc), name);
+        (void)HOOCH_PROTOCOL_WirelessPanel_DispatchFrame_86box(&frame);
+    }
+}
+
 static void xiaomi_86box_handle_name(const XIAOMI_86BOX_Frame_t *request,
                                      const xiaomi_86box_device_header_t *header,
                                      const uint8_t *params,
@@ -183,12 +284,33 @@ static void xiaomi_86box_handle_name(const XIAOMI_86BOX_Frame_t *request,
     if ((params_len <= 1U) && ((params_len == 0U) || (params[0] == 0xFFU)))
     {
         uint8_t reply[1U + HOOCH_PROTOCOL_KEY_NAME_MAX_LENGTH];
+        const char *name = NULL;
+        uint8_t icon = 0U;
         uint16_t name_len;
 
-        cached = HOOCH_PROTOCOL_KeyName_GetFrame();
-        reply[0] = (cached != NULL) ? (uint8_t)cached->icon_index : 0U;
+        if (header->device_type == XIAOMI_86BOX_DEV_SCENE_SWITCH)
+        {
+            const HOOCH_PROTOCOL_SceneKeyNameFrame_t *scene_cached =
+                HOOCH_PROTOCOL_SceneKeyName_GetFrame();
 
-        name_len = (cached != NULL) ? (uint16_t)strlen(cached->name) : 0U;
+            if (scene_cached != NULL)
+            {
+                icon = (uint8_t)scene_cached->icon_index;
+                name = scene_cached->name;
+            }
+        }
+        else
+        {
+            cached = HOOCH_PROTOCOL_KeyName_GetFrame();
+            if (cached != NULL)
+            {
+                icon = (uint8_t)cached->icon_index;
+                name = cached->name;
+            }
+        }
+
+        reply[0] = icon;
+        name_len = (name != NULL) ? (uint16_t)strlen(name) : 0U;
         if (name_len >= HOOCH_PROTOCOL_KEY_NAME_MAX_LENGTH)
         {
             name_len = (uint16_t)(HOOCH_PROTOCOL_KEY_NAME_MAX_LENGTH - 1U);
@@ -196,7 +318,7 @@ static void xiaomi_86box_handle_name(const XIAOMI_86BOX_Frame_t *request,
 
         if (name_len > 0U)
         {
-            memcpy(&reply[1], cached->name, name_len);
+            memcpy(&reply[1], name, name_len);
         }
 
         (void)xiaomi_86box_reply_frame(request, (uint8_t)XIAOMI_86BOX_SUBCMD_REPORT_NAME,
@@ -223,9 +345,46 @@ static void xiaomi_86box_handle_name(const XIAOMI_86BOX_Frame_t *request,
         key_name.name[copy_len] = '\0';
     }
 
-    if (strcmp(key_name.name, "undefined") != 0)
+    if (strcmp(key_name.name, "undefined") == 0)
     {
-        (void)HOOCH_PROTOCOL_KeyName_SetFrame(&key_name);
+        return;
+    }
+
+    /* 情景开关(0x22): 名称与图标走情景按键名称模块 */
+    if (header->device_type == XIAOMI_86BOX_DEV_SCENE_SWITCH)
+    {
+        HOOCH_PROTOCOL_SceneKeyNameFrame_t scene_name;
+
+        memset(&scene_name, 0, sizeof(scene_name));
+        scene_name.key = (HOOCH_PROTOCOL_SceneKeyNameKey_t)header->device_id;
+        scene_name.icon_index = (HOOCH_PROTOCOL_SceneKeyNameIconIndex_t)params[0];
+        memcpy(scene_name.name, key_name.name, sizeof(scene_name.name));
+        scene_name.name[sizeof(scene_name.name) - 1U] = '\0';
+        scene_name.sequence = key_name.sequence;
+        scene_name.valid = key_name.valid;
+        (void)HOOCH_PROTOCOL_SceneKeyName_SetFrame(&scene_name);
+        return;
+    }
+
+    /* 设备ID 0 为设备名称, 其余为按键名称/按键图标 */
+    if (header->device_id == 0U)
+    {
+        xiaomi_86box_setting_dispatch_device_name(key_name.name);
+    }
+    else
+    {
+        /* 继电器按键名称同步到按键名称模块 */
+        if (header->device_type == XIAOMI_86BOX_DEV_RELAY_SWITCH)
+        {
+            (void)HOOCH_PROTOCOL_KeyName_SetName(
+                (HOOCH_PROTOCOL_KeyNameKey_t)header->device_id,
+                key_name.name);
+        }
+
+        /* 名称通过对应设备的设备描述符控制项下发 */
+        xiaomi_86box_dispatch_device_descriptor(header->device_type,
+                                                header->device_id,
+                                                key_name.name);
     }
 }
 
@@ -275,6 +434,14 @@ static void xiaomi_86box_handle_device_control(XIAOMI_86BOX_Frame_t *frame)
     if (subcmd == (uint8_t)XIAOMI_86BOX_SUBCMD_REQUEST_NAME)
     {
         xiaomi_86box_handle_name(frame, &header, params, params_len);
+        return;
+    }
+
+    if (subcmd == (uint8_t)XIAOMI_86BOX_SUBCMD_REPORT_NAME)
+    {
+        /* 模组上报名称(图标ID+名称): 更新缓存后回空帧应答 */
+        xiaomi_86box_handle_name(frame, &header, params, params_len);
+        (void)xiaomi_86box_reply_frame(frame, subcmd, NULL, 0U);
         return;
     }
 
@@ -441,3 +608,5 @@ void xiaomi_86box_handle_frame(XIAOMI_86BOX_Frame_t *frame)
         break;
     }
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX */

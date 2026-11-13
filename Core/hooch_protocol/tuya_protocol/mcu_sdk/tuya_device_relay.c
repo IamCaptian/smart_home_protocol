@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_TUYA
+
 /*
  * Tuya DP Dispatch — Relay (DP 24-27, 153-156)
  *
@@ -41,3 +45,5 @@ unsigned char tuya_dp_dispatch_relay(unsigned char dp_id, unsigned char dp_type,
     }
     return 0U;
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_TUYA */

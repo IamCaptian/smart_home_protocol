@@ -1,7 +1,9 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_HF_ZJK_MODBUS
+
 #include "hf_zjk_modbus_handle.h"
 #include "hooch_protocol_common.h"
-
-#if HOOCH_PROTOCOL_ENABLE_HF_CENTRAL_CONTROL_485
 
 /*
  * 状态查询回复的数据域长度与设备数量一一对应（详见 hf_zjk_modbus_circular_buffer.h 的帧格式说明），
@@ -527,4 +529,4 @@ void hf_zjk_modbus_handle_frame(const hf_zjk_modbus_frame_t *frame)
     }
 }
 
-#endif /* HOOCH_PROTOCOL_ENABLE_HF_CENTRAL_CONTROL_485 */
+#endif /* HOOCH_PROTOCOL_ENABLE_HF_ZJK_MODBUS */

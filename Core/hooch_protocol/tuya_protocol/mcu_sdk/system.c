@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_TUYA
+
 /***********************************************************
  * @file     system.c
  * @brief    function define:   common function, queue function, framing function.
@@ -402,3 +406,5 @@ unsigned char uart_framing_fill_protocol_field(unsigned char cmd_id, unsigned sh
     return TRUE;
 }
 /* -END OF FILE-  */
+
+#endif /* HOOCH_PROTOCOL_ENABLE_TUYA */

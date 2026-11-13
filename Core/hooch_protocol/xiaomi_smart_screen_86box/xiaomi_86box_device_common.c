@@ -1,13 +1,19 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX
+
 /*
  * Xiaomi 86 Box — 设备处理公共层
  */
 #include "xiaomi_86box_device_common.h"
+#include "xiaomi_86box_device_setting.h"
 #include "hooch_protocol.h"
 #include "hooch_protocol_common.h"
 #include <string.h>
 
 static xiaomi_86box_state_t s_light[XIAOMI_86BOX_LIGHT_COUNT];
 static xiaomi_86box_state_t s_switch[XIAOMI_86BOX_SWITCH_COUNT];
+static xiaomi_86box_state_t s_wireless_panel[XIAOMI_86BOX_WIRELESS_PANEL_COUNT];
 static xiaomi_86box_state_t s_curtain[XIAOMI_86BOX_CURTAIN_COUNT];
 static xiaomi_86box_state_t s_air_conditioner;
 static xiaomi_86box_state_t s_fresh_air;
@@ -50,6 +56,16 @@ xiaomi_86box_state_t *xiaomi_86box_state_get(uint8_t device_type, uint8_t device
         if ((device_id >= 1U) && (device_id <= XIAOMI_86BOX_LIGHT_COUNT))
         {
             return &s_light[device_id - 1U];
+        }
+        return NULL;
+    }
+
+    /* 0xB2 无线面板(无线开关)独立缓存, 不与 0xB1 继电器共用 */
+    if (device_type == XIAOMI_86BOX_DEV_86_SWITCH)
+    {
+        if ((device_id >= 1U) && (device_id <= XIAOMI_86BOX_WIRELESS_PANEL_COUNT))
+        {
+            return &s_wireless_panel[device_id - 1U];
         }
         return NULL;
     }
@@ -188,9 +204,21 @@ void xiaomi_86box_dispatch_screen_off_time(uint32_t seconds)
 
 void xiaomi_86box_dispatch_interlock(uint8_t value)
 {
-    xiaomi_86box_dispatch_setting(HOOCH_PROTOCOL_SETTING_ITEM_INTERLOCK_FUNCTION,
-                                  value,
-                                  HOOCH_PROTOCOL_SETTING_PAGE_INVALID);
+    xiaomi_86box_setting_dispatch_interlock(value);
+}
+
+/* 互控状态上报(开关 0x08): value=状态(0~4), channel=按键号 */
+void xiaomi_86box_dispatch_interlock_status(uint8_t key, uint8_t status)
+{
+    HOOCH_PROTOCOL_SettingFrame_t frame;
+
+    xiaomi_86box_setting_reset(&frame);
+    frame.item = HOOCH_PROTOCOL_SETTING_ITEM_PAIRING_CLEAR_INTERLOCK_STATUS;
+    frame.value = status;
+    frame.param1 = HOOCH_PROTOCOL_SETTING_PAIRING_CLEAR_INTERLOCK_OP_INTERLOCK;
+    frame.channel = key;
+    frame.page = HOOCH_PROTOCOL_SETTING_PAGE_SWITCH;
+    (void)HOOCH_PROTOCOL_Setting_SetFrame(&frame);
 }
 
 void xiaomi_86box_dispatch_pairing(uint8_t page,
@@ -221,6 +249,25 @@ void xiaomi_86box_dispatch_key_state(uint8_t key, uint8_t state)
     frame.source = HOOCH_PROTOCOL_SOURCE_XIAOMI;
 
     (void)HOOCH_PROTOCOL_KeyStatus_DispatchFrame(&frame);
+}
+
+/* 无线面板(0xB2)按键状态下发：走无线面板独立通道 */
+void xiaomi_86box_dispatch_wireless_panel_state(uint8_t key, uint8_t state)
+{
+    HOOCH_PROTOCOL_WirelessPanel86boxFrame_t frame;
+
+    if ((key == 0U) || (key > HOOCH_PROTOCOL_WIRELESS_PANEL_86BOX_KEY_COUNT))
+    {
+        return;
+    }
+
+    memset(&frame, 0, sizeof(frame));
+    frame.key = (HOOCH_PROTOCOL_WirelessPanel86boxKey_t)key;
+    frame.state = (state != 0U) ? HOOCH_PROTOCOL_WIRELESS_PANEL_86BOX_STATE_ON
+                                : HOOCH_PROTOCOL_WIRELESS_PANEL_86BOX_STATE_OFF;
+    frame.source = HOOCH_PROTOCOL_SOURCE_XIAOMI;
+
+    (void)HOOCH_PROTOCOL_WirelessPanel_DispatchFrame_86box(&frame);
 }
 
 static HOOCH_PROTOCOL_KeyClickReportEvent_t xiaomi_86box_click_event(uint8_t raw)
@@ -321,3 +368,5 @@ HOOCH_PROTOCOL_KeyNamePage_t xiaomi_86box_name_page_from_device_type(uint8_t dev
     default:                            return HOOCH_PROTOCOL_KEY_NAME_PAGE_INVALID;
     }
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_XIAOMI_86BOX */

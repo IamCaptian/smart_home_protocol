@@ -1,3 +1,7 @@
+#include "hooch_protocol_config.h"
+
+#if HOOCH_PROTOCOL_ENABLE_KNX
+
 /*
  * KNX Basic Setting Summary
  *
@@ -351,3 +355,5 @@ void knx_summary_basic_setting(const KNX_Frame_t *frame)
 
     KNX_SUMMARY_EMIT_ITEM(item_desc, frame);
 }
+
+#endif /* HOOCH_PROTOCOL_ENABLE_KNX */

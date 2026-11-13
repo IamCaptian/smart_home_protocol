@@ -30,10 +30,15 @@
 #include "hf_zxk_modbus_circular_buffer.h"
 #include "hf_zjk_modbus_circular_buffer.h"
 #include "hooch_protocol.h"
+#if HOOCH_PROTOCOL_ENABLE_TUYA_WIFI_BLE
+#include "wifi_ty_wifi_ble.h"
+#include "tuya_wifi_ble_report_callbacks.h"
+#elif HOOCH_PROTOCOL_ENABLE_TUYA
 #include "mcu_api.h"
+#endif
 #include "hooch_lcd_probe.h"
 
-/* CLI驱动外部函数声明 */
+/* CLI 驱动外部函数声明 */
 extern void Hooch_CLI_Init(void);
 extern void Hooch_CLI_Process(void);
 /* USER CODE END Includes */
@@ -72,6 +77,7 @@ void SystemClock_Config(void);
 void HOOCH_PROTOCOL_KeyStatusReport_Process(const HOOCH_PROTOCOL_KeyStatusFrame_t *frame);
 void HOOCH_PROTOCOL_Setting_Process(const HOOCH_PROTOCOL_SettingFrame_t *frame);
 void HOOCH_PROTOCOL_KeyName_Process(const HOOCH_PROTOCOL_KeyNameFrame_t *frame);
+void HOOCH_PROTOCOL_SceneKeyName_Process(const HOOCH_PROTOCOL_SceneKeyNameFrame_t *frame);
 void HOOCH_PROTOCOL_KeyMode_Process(const HOOCH_PROTOCOL_KeyModeFrame_t *frame);
 void HOOCH_PROTOCOL_AirConditioner_Process(const HOOCH_PROTOCOL_AirConditionerFrame_t *frame);
 void HOOCH_PROTOCOL_FloorHeating_Process(const HOOCH_PROTOCOL_FloorHeatingFrame_t *frame);
@@ -81,69 +87,33 @@ void HOOCH_PROTOCOL_Curtain_Process(const HOOCH_PROTOCOL_CurtainFrame_t *frame);
 void HOOCH_PROTOCOL_CodeMatchDispatch_Process(const HOOCH_PROTOCOL_CodeMatchReportFrame_t *frame);
 void HOOCH_PROTOCOL_SceneDispatch_Process(const HOOCH_PROTOCOL_SceneDispatchFrame_t *frame);
 void HOOCH_PROTOCOL_Relay_Process(const HOOCH_PROTOCOL_RelayFrame_t *frame);
-/**
-  * @brief  The application entry point.
-  * @retval int
-  */
+void HOOCH_PROTOCOL_WirelessPanel_Process_86box(
+    const HOOCH_PROTOCOL_WirelessPanel86boxFrame_t *frame);
+
 int main(void)
 {
-  /* USER CODE BEGIN 1 */
-
-  /* USER CODE END 1 */
-
-  /* MCU Configuration--------------------------------------------------------*/
-
-  /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
   HAL_Init();
-
-  /* USER CODE BEGIN Init */
-
-  /* USER CODE END Init */
-
-  /* Configure the system clock */
   SystemClock_Config();
-
-  /* USER CODE BEGIN SysInit */
-
-  /* USER CODE END SysInit */
-
-  /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART1_UART_Init();
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
-  /* USER CODE BEGIN 2 */
-  
-  // 清除USART2所有中断标志，防止误触发
   __HAL_UART_CLEAR_FLAG(&huart2, UART_FLAG_RXNE | UART_FLAG_ORE | UART_FLAG_FE | UART_FLAG_NE);
-  
-  // 使能RXNE接收中断
   __HAL_UART_ENABLE_IT(&huart2, UART_IT_RXNE); 
-  
-  // 初始化日志模块
   Log_Init();
   
-  // 初始化小米UART协议解析模块（v1 旧屏协议, 与 86 盒子协议互斥）
   // xiaoni_smart_screen_uart_init();
-
-  // 初始化小米 86 盒子全面屏模组协议解析模块
-  xiaomi_86box_uart_init();
-
-  // 初始化 KNX 面板协议解析模块
-  // 注意：KNX 与小米协议共享 USART2，在 USART2 中断中会把每个字节同时喂给两套解析器
+  //xiaomi_86box_uart_init();
   // knx_uart_init();
-  // extern void tuya_uart_init(void);
-  // 86 盒子全面屏模组与 Tuya 共用 HOOCH 上报回调槽位, 同时开启会互相覆盖,
-  // 当前调试 86 盒子模组时先关闭 Tuya。
-  // tuya_uart_init();
-  // 初始化 BLE 协议解析模块
-  // BLE 也复用 USART2 字节流，在中断中并行喂入 BLE 状态机。
+  //  extern void tuya_uart_init(void);
+  //  tuya_uart_init();
+#if HOOCH_PROTOCOL_ENABLE_TUYA_WIFI_BLE
+  tuya_wifi_ble_init();
+#elif HOOCH_PROTOCOL_ENABLE_TUYA
+  tuya_uart_init();
+#endif
   // ble_uart_init();
-
-  // 初始化线控器 MODBUS-RTU 协议解析模块（同样复用 USART2 字节流）
  // hf_zxk_modbus_uart_init();
-
-  // 初始化集控器 自定义485 协议解析模块（同样复用 USART2 字节流，与线控器并行解析）
  // hf_zjk_modbus_uart_init();
          
   // 开机打印
@@ -166,6 +136,7 @@ int main(void)
   
   HOOCH_PROTOCOL_Setting_RegisterCallback(HOOCH_PROTOCOL_Setting_Process);
   HOOCH_PROTOCOL_KeyName_RegisterCallback(HOOCH_PROTOCOL_KeyName_Process);
+  HOOCH_PROTOCOL_SceneKeyName_RegisterCallback(HOOCH_PROTOCOL_SceneKeyName_Process);
   HOOCH_PROTOCOL_KeyMode_RegisterCallback(HOOCH_PROTOCOL_KeyMode_Process);
   HOOCH_PROTOCOL_AirConditioner_RegisterCallback(HOOCH_PROTOCOL_AirConditioner_Process);
   HOOCH_PROTOCOL_FloorHeating_RegisterCallback(HOOCH_PROTOCOL_FloorHeating_Process);
@@ -178,39 +149,25 @@ int main(void)
   HOOCH_PROTOCOL_DimmerLight_RegisterCallback(HOOCH_PROTOCOL_DimmerLight_Process);
   HOOCH_PROTOCOL_Relay_RegisterCallback(HOOCH_PROTOCOL_Relay_Process);
 
-
-  
-  /* Infinite loop */ 
-  /* USER CODE BEGIN WHILE */
-
-
-
-  HOOCH_PROTOCOL_UnsupportedAttribute_SendAttributes(
-    HOOCH_PROTOCOL_UNSUPPORTED_ATTRIBUTE_AIR_CONDITIONER,            /* bit0 空调 */
-    HOOCH_PROTOCOL_UNSUPPORTED_ATTRIBUTE_FRESH_AIR,                  /* bit1 新风 */
-    HOOCH_PROTOCOL_UNSUPPORTED_ATTRIBUTE_FLOOR_HEATING,              /* bit2 地暖 */
-    HOOCH_PROTOCOL_UNSUPPORTED_ATTRIBUTE_TEMPERATURE,                /* bit3 温度 */
-    // HOOCH_PROTOCOL_UNSUPPORTED_ATTRIBUTE_HUMIDITY,                   /* bit4 湿度 */
-    // HOOCH_PROTOCOL_UNSUPPORTED_ATTRIBUTE_HUMAN_PRESENCE_SENSITIVITY, /* bit5 人感灵敏度 */
-    // HOOCH_PROTOCOL_UNSUPPORTED_ATTRIBUTE_VIBRATION,                  /* bit6 震动 */
-    // HOOCH_PROTOCOL_UNSUPPORTED_ATTRIBUTE_WALLPAPER,                  /* bit7 换壁纸 */
-    // HOOCH_PROTOCOL_UNSUPPORTED_ATTRIBUTE_RELAY_CH5_TO_CH8,           /* bit8 5-8 路继电器 */
-    // HOOCH_PROTOCOL_UNSUPPORTED_ATTRIBUTE_AMBIENCE_LIGHT,             /* bit9 氛围灯 */
-    HOOCH_PROTOCOL_UNSUPPORTED_ATTRIBUTE_NONE);                      /* 列表结束 */
-
-  
+  /* 无线面板下发（app/模组 -> 屏） */
+  HOOCH_PROTOCOL_WirelessPanel_RegisterCallback_86box(HOOCH_PROTOCOL_WirelessPanel_Process_86box);
   while (1)
   {
     /* USER CODE END WHILE */
     // Tuya 协议暂时关闭, 与 86 盒子模组不能同时使用
-    // uart_service_parse();
+  //   uart_service_parse();
     // 处理小米UART协议帧解析
     //xiaoni_smart_screen_uart_process();
 
     // 处理小米 86 盒子全面屏模组协议帧解析
-    xiaomi_86box_uart_process();
+   // xiaomi_86box_uart_process();
 
-
+  //Tuya WIFI&Ble
+#if HOOCH_PROTOCOL_ENABLE_TUYA_WIFI_BLE
+  wifi_uart_service();
+#elif HOOCH_PROTOCOL_ENABLE_TUYA
+  uart_service_parse();
+#endif
 
     
     // 处理 KNX 面板协议帧解析（与小米协议并行解析同一串口字节流）
@@ -298,13 +255,15 @@ void HOOCH_PROTOCOL_Curtain_Process(const HOOCH_PROTOCOL_CurtainFrame_t *frame)
     return;
   }
 
-  LOG_INFO("[HOOCH] Curtain switch_status=%u, stop=%u, percent=%u, angle=%u, control_item=%u, valid=%u\r\n",
+  LOG_INFO("[HOOCH] Curtain switch_status=%u, stop=%u, percent=%u, angle=%u, control_item=%u, valid=%u, desc=%.*s\r\n",
            (unsigned int)frame->switch_status.value,
            (unsigned int)frame->stop.value,
            (unsigned int)frame->percent.value,
            (unsigned int)frame->angle.value,
            (unsigned int)frame->control_item,
-           (unsigned int)frame->valid);
+           (unsigned int)frame->valid,
+           (int)sizeof(frame->device_desc),
+           (const char *)frame->device_desc);
 }
 void HOOCH_PROTOCOL_SceneDispatch_Process(const HOOCH_PROTOCOL_SceneDispatchFrame_t *frame)
 {
@@ -389,13 +348,16 @@ void HOOCH_PROTOCOL_DimmerLight_Process(const HOOCH_PROTOCOL_DimmerLightFrame_t 
     return;
   }
 
-  LOG_INFO("[HOOCH] DimmerLight brightness=%u, color_temperature=%u, switch_state=%u, control_item=%u, sequence=%u, valid=%u\r\n",
+  LOG_INFO("[HOOCH] DimmerLight key=%u, brightness=%u, color_temperature=%u, switch_state=%u, control_item=%u, sequence=%u, valid=%u, desc=%.*s\r\n",
+           (unsigned int)frame->key,
            (unsigned int)frame->brightness,
            (unsigned int)frame->color_temperature,
            (unsigned int)frame->switch_state,
            (unsigned int)frame->control_item,
            (unsigned int)frame->sequence,
-           (unsigned int)frame->valid);
+           (unsigned int)frame->valid,
+           (int)sizeof(frame->device_desc),
+           (const char *)frame->device_desc);
 }
 
 void HOOCH_PROTOCOL_Relay_Process(const HOOCH_PROTOCOL_RelayFrame_t *frame)
@@ -413,6 +375,26 @@ void HOOCH_PROTOCOL_Relay_Process(const HOOCH_PROTOCOL_RelayFrame_t *frame)
            (unsigned int)frame->value,
            (unsigned int)frame->sequence,
            (unsigned int)frame->valid);
+}
+
+void HOOCH_PROTOCOL_WirelessPanel_Process_86box(
+    const HOOCH_PROTOCOL_WirelessPanel86boxFrame_t *frame)
+{
+  if (frame == NULL)
+  {
+    LOG_INFO("[HOOCH] WirelessPanel callback: frame is NULL\r\n");
+    return;
+  }
+
+  LOG_INFO("[HOOCH] WirelessPanel key=%u, state=%u, control_item=%u, source=%u, sequence=%u, valid=%u, desc=%.*s\r\n",
+           (unsigned int)frame->key,
+           (unsigned int)frame->state,
+           (unsigned int)frame->control_item,
+           (unsigned int)frame->source,
+           (unsigned int)frame->sequence,
+           (unsigned int)frame->valid,
+           (int)sizeof(frame->device_desc),
+           (const char *)frame->device_desc);
 }
 
 void HOOCH_PROTOCOL_KeyStatusReport_Process(const HOOCH_PROTOCOL_KeyStatusFrame_t *frame)
@@ -471,6 +453,39 @@ void HOOCH_PROTOCOL_Setting_Process(const HOOCH_PROTOCOL_SettingFrame_t *frame)
              (unsigned int)gid);
   }
 
+  if (frame->item == HOOCH_PROTOCOL_SETTING_ITEM_PAIRING_CLEAR_INTERLOCK_STATUS)
+  {
+    /* 对码/清码/互控状态: value=状态(0~4), channel=按键号, param1=操作类型 */
+    LOG_INFO("[HOOCH] PairingClearInterlockStatus key=%u status=%u op=%u\r\n",
+             (unsigned int)frame->channel,
+             (unsigned int)frame->value,
+             (unsigned int)frame->param1);
+  }
+
+  if (frame->item == HOOCH_PROTOCOL_SETTING_ITEM_WEATHER)
+  {
+    /* 天气: value=统一天气码, param1=当天温度(int8), data[0..5]=涂鸦6天原始天气码 */
+    LOG_INFO("[HOOCH] Weather code=%u temp=%d\r\n",
+             (unsigned int)frame->value,
+             (int)(signed char)frame->param1);
+  }
+  else if (frame->item == HOOCH_PROTOCOL_SETTING_ITEM_WEATHER_WIND)
+  {
+    /* 风向: value=风向, param1/param2=风速(高/低字节), param3=风级 */
+    LOG_INFO("[HOOCH] WeatherWind dir=%u speed=%u level=%u\r\n",
+             (unsigned int)frame->value,
+             ((unsigned int)frame->param1 << 8) | (unsigned int)frame->param2,
+             (unsigned int)frame->param3);
+  }
+  else if ((frame->item == HOOCH_PROTOCOL_SETTING_ITEM_WEATHER_CITY) ||
+           (frame->item == HOOCH_PROTOCOL_SETTING_ITEM_WEATHER_AREA))
+  {
+    /* 城市/区县: device_name=UTF-8 文本 */
+    LOG_INFO("[HOOCH] Weather%s: %s\r\n",
+             (frame->item == HOOCH_PROTOCOL_SETTING_ITEM_WEATHER_CITY) ? "City" : "Area",
+             frame->device_name);
+  }
+
 }
 
 
@@ -488,6 +503,23 @@ void HOOCH_PROTOCOL_KeyName_Process(const HOOCH_PROTOCOL_KeyNameFrame_t *frame)
            (unsigned int)frame->icon_index,
            (unsigned int)frame->page,
            (unsigned int)frame->delivery,
+           frame->name,
+           (unsigned int)frame->sequence,
+           (unsigned int)frame->valid);
+}
+
+void HOOCH_PROTOCOL_SceneKeyName_Process(
+  const HOOCH_PROTOCOL_SceneKeyNameFrame_t *frame)
+{
+  if (frame == NULL)
+  {
+    LOG_INFO("[HOOCH] SceneKeyName callback: frame is NULL\r\n");
+    return;
+  }
+
+  LOG_INFO("[HOOCH] SceneKeyName key=%u, icon=%u, name=%s, sequence=%u, valid=%u\r\n",
+           (unsigned int)frame->key,
+           (unsigned int)frame->icon_index,
            frame->name,
            (unsigned int)frame->sequence,
            (unsigned int)frame->valid);

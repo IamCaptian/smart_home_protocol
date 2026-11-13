@@ -12,6 +12,9 @@ static HOOCH_PROTOCOL_CurtainReportCallback2_t s_hooch_protocol_curtain_report_c
 /* 保存外部注册的窗帘上报回调（类型3：地址+数值）。 */
 static HOOCH_PROTOCOL_CurtainReportCallback3_t s_hooch_protocol_curtain_report_callback3;
 
+/* 保存外部注册的窗帘上报回调（类型4：通道+状态+设定行程+当前行程）。 */
+static HOOCH_PROTOCOL_CurtainReportCallback4_t s_hooch_protocol_curtain_report_callback4;
+
 /* 校验窗帘 key 是否在当前支持范围内。 */
 // static uint8_t HOOCH_PROTOCOL_Curtain_IsValidKey(
 //     HOOCH_PROTOCOL_CurtainKey_t key)
@@ -196,6 +199,7 @@ void HOOCH_Curtain_Init(void)
 {
     HOOCH_PROTOCOL_Curtain_UnregisterCallback();
     HOOCH_PROTOCOL_Curtain_UnregisterReportCallback();
+    HOOCH_PROTOCOL_Curtain_UnregisterReportCallback4();
     HOOCH_PROTOCOL_Curtain_Clear();
 }
 
@@ -296,6 +300,17 @@ void HOOCH_PROTOCOL_Curtain_UnregisterReportCallback3(void)
     s_hooch_protocol_curtain_report_callback3 = 0;
 }
 
+void HOOCH_PROTOCOL_Curtain_RegisterReportCallback4(
+    HOOCH_PROTOCOL_CurtainReportCallback4_t callback)
+{
+    s_hooch_protocol_curtain_report_callback4 = callback;
+}
+
+void HOOCH_PROTOCOL_Curtain_UnregisterReportCallback4(void)
+{
+    s_hooch_protocol_curtain_report_callback4 = 0;
+}
+
 HOOCH_PROTOCOL_CurtainResult_t HOOCH_PROTOCOL_Curtain_Send(uint16_t value)
 {
     (void)value;
@@ -328,6 +343,20 @@ HOOCH_PROTOCOL_CurtainResult_t HOOCH_PROTOCOL_Curtain_SendAngle(
     uint16_t value)
 {
     return HOOCH_PROTOCOL_Curtain_SetAngle(key, value);
+}
+
+HOOCH_PROTOCOL_CurtainResult_t HOOCH_PROTOCOL_Curtain_SendState(
+    HOOCH_PROTOCOL_CurtainKey_t key,
+    uint8_t state,
+    uint8_t set_travel,
+    uint8_t current_travel)
+{
+    if (s_hooch_protocol_curtain_report_callback4 != 0)
+    {
+        s_hooch_protocol_curtain_report_callback4(key, state, set_travel, current_travel);
+    }
+
+    return HOOCH_PROTOCOL_CURTAIN_RESULT_OK;
 }
 
 /* ======================== 类型2 上报：页面+通道+数值 ======================== */
