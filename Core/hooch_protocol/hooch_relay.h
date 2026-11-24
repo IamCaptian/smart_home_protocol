@@ -104,7 +104,7 @@ HOOCH_PROTOCOL_RelayResult_t HOOCH_PROTOCOL_Relay_DispatchSwitch(
     HOOCH_PROTOCOL_RelayChannel_t channel,
     HOOCH_PROTOCOL_RelaySwitchState_t switch_state);
 
-/* ---------------- 上报接口（上报功能暂未实现，仅保留接口） ---------------- */
+/* ---------------- 上报接口 ---------------- */
 
 /* 注册继电器上报回调函数 */
 void HOOCH_PROTOCOL_Relay_RegisterReportCallback(
@@ -113,12 +113,12 @@ void HOOCH_PROTOCOL_Relay_RegisterReportCallback(
 /* 注销继电器上报回调函数 */
 void HOOCH_PROTOCOL_Relay_UnregisterReportCallback(void);
 
-/* 上报继电器开关（暂未实现） */
+/* 上报继电器开关 */
 HOOCH_PROTOCOL_RelayResult_t HOOCH_PROTOCOL_Relay_SendSwitch(
     HOOCH_PROTOCOL_RelayChannel_t channel,
     HOOCH_PROTOCOL_RelaySwitchState_t switch_state);
 
-/* 上报继电器整帧（暂未实现） */
+/* 上报继电器整帧 */
 HOOCH_PROTOCOL_RelayResult_t HOOCH_PROTOCOL_Relay_SendFrame(
     const HOOCH_PROTOCOL_RelayFrame_t *frame);
 

@@ -340,14 +340,20 @@ void mcu_recv_factory_recovery_cb(void)
 void mcu_recv_zg_nwk_status_notify_cb(unsigned char nwk_status)
 {
     /* Zigbee 模组入网状态 (cmd 0x02) → Hooch 网络状态设置项
-     * 值域 0~3 与 ZG_NWK_STATUS_E / HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_* 一致 */
-    if (nwk_status > (unsigned char)HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_JOINING) {
-        return;
+     * ZG_NWK_STATUS_E 与 HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_* 数值不一致, 需显式映射 */
+    HOOCH_PROTOCOL_SettingNetworkStatus_t status;
+    HOOCH_PROTOCOL_SettingFrame_t setting_frame;
+
+    switch ((ZG_NWK_STATUS_E)nwk_status) {
+    case ZG_NWK_STATUS_NOT_JOIN: status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_UNPAIRING; break;
+    case ZG_NWK_STATUS_JOINED:   status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_JOINED;    break;
+    case ZG_NWK_STATUS_ERROR:    status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_ERROR;     break;
+    case ZG_NWK_STATUS_JOINING:  status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_JOINING;   break;
+    default:                     return;
     }
 
-    HOOCH_PROTOCOL_SettingFrame_t setting_frame;
     setting_frame.item                 = HOOCH_PROTOCOL_SETTING_ITEM_NETWORK_STATUS;
-    setting_frame.value               = nwk_status;
+    setting_frame.value               = (uint32_t)status;
     setting_frame.screen_off_time_type = HOOCH_PROTOCOL_SETTING_SCREEN_OFF_TIME_INVALID;
     setting_frame.page                = HOOCH_PROTOCOL_SETTING_PAGE_INVALID;
     setting_frame.param1              = 0U;
@@ -671,8 +677,17 @@ static void mcu_weather_text_dispatch(HOOCH_PROTOCOL_SettingItem_t item,
     }
 
     mcu_weather_setting_reset(&frame, item);
-    strncpy(frame.device_name, (const char *)text->text, sizeof(frame.device_name) - 1U);
-    frame.device_name[sizeof(frame.device_name) - 1U] = '\0';
+    {
+        uint8_t copy_len = 0U;
+
+        while ((copy_len < (sizeof(frame.device_name) - 1U)) &&
+               (text->text[copy_len] != '\0'))
+        {
+            copy_len++;
+        }
+        memcpy(frame.device_name, text->text, copy_len);
+        frame.device_name[copy_len] = '\0';
+    }
     (void)HOOCH_PROTOCOL_Setting_SetFrame(&frame);
 }
 

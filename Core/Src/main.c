@@ -102,7 +102,10 @@ int main(void)
   __HAL_UART_ENABLE_IT(&huart2, UART_IT_RXNE); 
   Log_Init();
   
-  // xiaoni_smart_screen_uart_init();
+
+  #ifdef HOOCH_PROTOCOL_ENABLE_XIAOMI_SMART_SCREEN
+   xiaoni_smart_screen_uart_init();
+   #endif
   //xiaomi_86box_uart_init();
   // knx_uart_init();
   //  extern void tuya_uart_init(void);
@@ -112,6 +115,9 @@ int main(void)
 #elif HOOCH_PROTOCOL_ENABLE_TUYA
   tuya_uart_init();
 #endif
+
+
+
   // ble_uart_init();
  // hf_zxk_modbus_uart_init();
  // hf_zjk_modbus_uart_init();
@@ -169,6 +175,11 @@ int main(void)
   uart_service_parse();
 #endif
 
+
+
+  #ifdef HOOCH_PROTOCOL_ENABLE_XIAOMI_SMART_SCREEN
+   xiaoni_smart_screen_uart_process();
+   #endif
     
     // 处理 KNX 面板协议帧解析（与小米协议并行解析同一串口字节流）
   //  knx_uart_process();
@@ -255,13 +266,14 @@ void HOOCH_PROTOCOL_Curtain_Process(const HOOCH_PROTOCOL_CurtainFrame_t *frame)
     return;
   }
 
-  LOG_INFO("[HOOCH] Curtain switch_status=%u, stop=%u, percent=%u, angle=%u, control_item=%u, valid=%u, desc=%.*s\r\n",
+  LOG_INFO("[HOOCH] Curtain switch_status=%u, stop=%u, percent=%u, angle=%u, control_item=%u, valid=%u, value=%u, desc=%.*s\r\n",
            (unsigned int)frame->switch_status.value,
            (unsigned int)frame->stop.value,
            (unsigned int)frame->percent.value,
            (unsigned int)frame->angle.value,
            (unsigned int)frame->control_item,
            (unsigned int)frame->valid,
+           (unsigned int)frame->value,
            (int)sizeof(frame->device_desc),
            (const char *)frame->device_desc);
 }
@@ -447,10 +459,12 @@ void HOOCH_PROTOCOL_Setting_Process(const HOOCH_PROTOCOL_SettingFrame_t *frame)
   {
     /* 组播ID: value=按键通道(1-based), param1/param2=组播ID(uint16 BE) */
     unsigned short gid = ((unsigned short)frame->param1 << 8) | frame->param2;
-    LOG_INFO("[HOOCH] MulticastGroup key=%u gid=0x%04X (%u)\r\n",
+    LOG_INFO("[HOOCH] MulticastGroup key=%u gid=0x%04X (%u) param1=0x%02X param2=0x%02X\r\n",
              (unsigned int)frame->value,
              (unsigned int)gid,
-             (unsigned int)gid);
+             (unsigned int)gid,
+             (unsigned int)frame->param1,
+             (unsigned int)frame->param2);
   }
 
   if (frame->item == HOOCH_PROTOCOL_SETTING_ITEM_PAIRING_CLEAR_INTERLOCK_STATUS)

@@ -63,6 +63,7 @@ typedef enum
     HOOCH_PROTOCOL_FLOOR_HEATING_CONTROL_ITEM_ALL_KNX,              /* 全量控制KNX */
     HOOCH_PROTOCOL_FLOOR_HEATING_CONTROL_ITEM_TYPE,                 /* 地暖类型（取值见 HOOCH_PROTOCOL_FloorHeatingType_t，用 value 承接） */
     HOOCH_PROTOCOL_FLOOR_HEATING_CONTROL_ITEM_CENTRAL_CONTROL_ADDRESS, /* 集控地址（用 value 承接） */
+    HOOCH_PROTOCOL_FLOOR_HEATING_CONTROL_ITEM_RELAY_TYPE,           /* 地暖继电器常开常闭类型（用 value 承接：0=常开 1=常闭） */
     HOOCH_PROTOCOL_FLOOR_HEATING_CONTROL_ITEM_MAX,                  /* 哨兵值，新增枚举请插入到上方 */
 } HOOCH_PROTOCOL_FloorHeatingControlItem_t;
 

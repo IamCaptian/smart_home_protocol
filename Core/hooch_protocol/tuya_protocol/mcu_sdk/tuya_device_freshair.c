@@ -35,6 +35,7 @@ static HOOCH_PROTOCOL_FreshAirFanSpeed_t map_speed(unsigned char raw)
         case 0: return HOOCH_PROTOCOL_FRESH_AIR_FAN_SPEED_LOW;
         case 1: return HOOCH_PROTOCOL_FRESH_AIR_FAN_SPEED_MEDIUM;
         case 2: return HOOCH_PROTOCOL_FRESH_AIR_FAN_SPEED_HIGH;
+        case 3: return HOOCH_PROTOCOL_FRESH_AIR_FAN_SPEED_AUTO;   
         default: return HOOCH_PROTOCOL_FRESH_AIR_FAN_SPEED_INVALID;
     }
 }

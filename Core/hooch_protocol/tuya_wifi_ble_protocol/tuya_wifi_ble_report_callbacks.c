@@ -84,8 +84,8 @@ static void tuya_wifi_ble_scene_report(
 
 /***********************************************************
  * 设置上报回调
- *   配网 / 重置 → 复位模组重新配网
- *   其余事件 Wi-Fi/BLE 版暂不处理（时间、天气等需在 protocol.h 打开对应宏）
+ *   NETWORK_LEAVE（退网）/ RESET（重置）
+ *   → mcu_reset_wifi() 复位模组并清除配网信息
  **********************************************************/
 static void tuya_wifi_ble_setting_report(
     HOOCH_PROTOCOL_SettingReportEvent_t event,
@@ -96,10 +96,11 @@ static void tuya_wifi_ble_setting_report(
     (void)data_len;
 
     switch (event) {
-    case HOOCH_PROTOCOL_SETTING_REPORT_EVENT_NETWORK_JOIN:
+    case HOOCH_PROTOCOL_SETTING_REPORT_EVENT_NETWORK_LEAVE:
     case HOOCH_PROTOCOL_SETTING_REPORT_EVENT_RESET:
         mcu_reset_wifi();
         break;
+
     default:
         break;
     }
@@ -111,7 +112,6 @@ static void tuya_wifi_ble_setting_report(
 void tuya_wifi_ble_init(void)
 {
     wifi_protocol_init();
-
     HOOCH_PROTOCOL_KeyStatus_RegisterReportCallback(tuya_wifi_ble_key_status_report);
     HOOCH_PROTOCOL_SceneReport_RegisterReportCallback(tuya_wifi_ble_scene_report);
     HOOCH_PROTOCOL_SettingReport_RegisterCallback(tuya_wifi_ble_setting_report);

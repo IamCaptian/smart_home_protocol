@@ -18,7 +18,7 @@ extern "C" {
 
 /* 涂鸦 Zigbee 串口协议（mcu_sdk） */
 #ifndef HOOCH_PROTOCOL_ENABLE_TUYA
-#define HOOCH_PROTOCOL_ENABLE_TUYA                   1
+#define HOOCH_PROTOCOL_ENABLE_TUYA                   0
 #endif
 
 /* 涂鸦 Wi-Fi/BLE 串口协议（tuya_wifi_ble_protocol）
@@ -41,7 +41,7 @@ extern "C" {
 
 /* KNX 面板串口协议 */
 #ifndef HOOCH_PROTOCOL_ENABLE_KNX
-#define HOOCH_PROTOCOL_ENABLE_KNX                    1
+#define HOOCH_PROTOCOL_ENABLE_KNX                    0
 #endif
 
 /* 小米智能屏 */
@@ -62,7 +62,7 @@ extern "C" {
 
 /* HF 集控器自定义 485 协议 */
 #ifndef HOOCH_PROTOCOL_ENABLE_HF_ZJK_MODBUS
-#define HOOCH_PROTOCOL_ENABLE_HF_ZJK_MODBUS          1
+#define HOOCH_PROTOCOL_ENABLE_HF_ZJK_MODBUS          0
 #endif
 
 #ifdef __cplusplus

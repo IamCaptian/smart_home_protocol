@@ -85,7 +85,8 @@ typedef enum
     HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_OUTER_ADDRESS,      /* [22] 空调外机地址(制冷系统地址，用 value 承接) */
     HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_HF_WIRED_CONTROLLER_485_ENABLE,  /* [23] HF线控485 模块使能（用 value 承接：0=关闭 1=打开） */
     HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_HF_CENTRAL_CONTROL_485_ENABLE,   /* [24] HF集控485 模块使能（用 value 承接：0=关闭 1=打开） */
-    HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_MAX,                /* [25] 哨兵值，新增枚举请插入到上方 */
+    HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_RELAY_TYPE,        /* [25] 空调继电器常开常闭类型（用 value 承接：0=常开 1=常闭） */
+    HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_MAX,                /* [26] 哨兵值，新增枚举请插入到上方 */
 } HOOCH_PROTOCOL_AirConditionerControlItem_t;
 
 /* 空调数据帧描述（下发帧与上报帧共用同一结构，靠 channel/address/source 区分） */

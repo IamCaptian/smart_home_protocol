@@ -72,6 +72,7 @@ typedef enum
     HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_CURTAIN_TYPE,      /* 仅更新窗帘类型 */
     HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_PERCENT_RAW,       /* 仅更新开合百分比原始值(0-255, 不归一化到0-100) */
     HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_ANGLE_RAW,         /* 仅更新开合角度原始值(0-255, 不归一化到0-100) */
+    HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_TRAVEL_REVERSE,    /* 仅更新行程反向 */
     HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_MAX,                /* 哨兵值，新增枚举请插入到上方 */
 } HOOCH_PROTOCOL_CurtainControlItem_t;
 
@@ -196,7 +197,9 @@ HOOCH_PROTOCOL_CurtainResult_t HOOCH_PROTOCOL_Curtain_SendSwitch(
     HOOCH_PROTOCOL_CurtainKey_t key,
     HOOCH_PROTOCOL_CurtainSwitchState_t state);
 
-/* 上报窗帘停止状态（类型1：仅通道+数值） */
+/* 上报窗帘停止状态（类型1：仅通道+数值）  
+小米上报停止：value = 2
+*/
 HOOCH_PROTOCOL_CurtainResult_t HOOCH_PROTOCOL_Curtain_SendStop(
     HOOCH_PROTOCOL_CurtainKey_t key,
     uint16_t value);

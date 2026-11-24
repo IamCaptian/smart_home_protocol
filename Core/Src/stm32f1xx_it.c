@@ -276,7 +276,9 @@ void USART2_IRQHandler(void)
      //xiaoni_smart_screen_uart_rxcallback(rx_data);
     //  knx_uart_rxcallback(rx_data);
     // ble_uart_rxcallback(rx_data);
-
+  #ifdef HOOCH_PROTOCOL_ENABLE_XIAOMI_SMART_SCREEN
+   xiaoni_smart_screen_uart_rxcallback(rx_data);
+   #endif
     /* 小米 86 盒子全面屏模组协议（xiaomi_86box_*）：与以上各解析器互相独立 */
     //xiaomi_86box_uart_rx_callback(rx_data);
 

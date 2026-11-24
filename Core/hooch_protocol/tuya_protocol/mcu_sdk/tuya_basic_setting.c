@@ -15,6 +15,7 @@
 #include "hooch_air_conditioner.h"
 #include "hooch_fresh_air.h"
 #include "hooch_floor_heating.h"
+#include "hooch_curtain.h"
 #include "hooch_protocol_common.h"
 
 /* 填充 SettingFrame 公共字段 */
@@ -298,6 +299,49 @@ static void dispatch_floor_bind(unsigned char raw_type, unsigned char address)
     (void)HOOCH_PROTOCOL_FloorHeating_DispatchFrame(&frame);
 }
 
+/* 空调阀常开常闭：0=常开 1=常闭，经空调控制项下发 */
+static void dispatch_ac_relay_type(unsigned char relay_type)
+{
+    HOOCH_PROTOCOL_AirConditionerFrame_t frame;
+
+    memset(&frame, 0, sizeof(frame));
+    frame.channel      = 1U;    /* 涂鸦单空调：固定通道 1 */
+    frame.source       = HOOCH_PROTOCOL_SOURCE_TUYA;
+    frame.control_item = HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_RELAY_TYPE;
+    frame.value        = relay_type;
+    (void)HOOCH_PROTOCOL_AirConditioner_DispatchFrame(&frame);
+}
+
+/* 地暖阀常开常闭：0=常开 1=常闭，经地暖控制项下发 */
+static void dispatch_floor_relay_type(unsigned char relay_type)
+{
+    HOOCH_PROTOCOL_FloorHeatingFrame_t frame;
+
+    memset(&frame, 0, sizeof(frame));
+    frame.channel      = 1U;    /* 涂鸦单地暖：固定通道 1 */
+    frame.source       = HOOCH_PROTOCOL_SOURCE_TUYA;
+    frame.control_item = HOOCH_PROTOCOL_FLOOR_HEATING_CONTROL_ITEM_RELAY_TYPE;
+    frame.value        = relay_type;
+    (void)HOOCH_PROTOCOL_FloorHeating_DispatchFrame(&frame);
+}
+
+/* 窗帘行程反向：1byte 位图, bit0~bit7 对应窗帘1~8, 1=反向 0=不反向 */
+static void dispatch_curtain_travel_reverse(unsigned char reverse_map)
+{
+    HOOCH_PROTOCOL_CurtainFrame_t frame;
+    unsigned char i;
+
+    memset(&frame, 0, sizeof(frame));
+    frame.source       = HOOCH_PROTOCOL_SOURCE_TUYA;
+    frame.control_item = HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_TRAVEL_REVERSE;
+
+    for (i = 0U; i < 8U; i++) {
+        frame.key   = (HOOCH_PROTOCOL_CurtainKey_t)(HOOCH_PROTOCOL_CURTAIN_KEY_1 + i);
+        frame.value = (uint16_t)((reverse_map >> i) & 0x01U);
+        (void)HOOCH_PROTOCOL_Curtain_DispatchFrame(&frame);
+    }
+}
+
 /* ---- DP 143: 高级设置 (raw: 8byte 旧版本 / 14byte 新版本) ----
  * 布局: [0]指示灯高亮 0~100
  *       [1-5]页面排序(5byte "12345")
@@ -311,7 +355,10 @@ static void dispatch_floor_bind(unsigned char raw_type, unsigned char address)
  *       [17]氛围灯特效(1呼吸 2色彩交替 3快亮快灭 4灯光环绕)
  *       [18]氛围灯亮度与开关(bit7 使能, bit0-6 亮度10~100)
  *       [19]按键指示灯效果(1默认 2呼吸)
- * 注: [8]~[19] 为新增字段, 旧固件仅下发 8byte/14byte/16byte/18byte, 长度不足时跳过。
+ *       [20]空调阀常开常闭(0常开 1常闭)
+ *       [21]地暖阀常开常闭(0常开 1常闭)
+ *       [22]窗帘行程反向(1byte 位图, bit0~bit7 对应窗帘1~8, 1反向 0不反向)
+ * 注: [8]~[22] 为新增字段, 旧固件仅下发 8byte/14byte/16byte/18byte, 长度不足时跳过。
  */
 static unsigned char handle_adv_set(unsigned short dp_len, unsigned char *dp_data)
 {
@@ -428,6 +475,21 @@ static unsigned char handle_adv_set(unsigned short dp_len, unsigned char *dp_dat
         }
         sf.source = HOOCH_PROTOCOL_SOURCE_TUYA;
         (void)HOOCH_PROTOCOL_Setting_SetFrame(&sf);
+    }
+
+    /* [20] 空调阀常开常闭: 0=常开 1=常闭 (长度不足时跳过) */
+    if (dp_len >= 21U) {
+        dispatch_ac_relay_type(dp_data[20]);
+    }
+
+    /* [21] 地暖阀常开常闭: 0=常开 1=常闭 (长度不足时跳过) */
+    if (dp_len >= 22U) {
+        dispatch_floor_relay_type(dp_data[21]);
+    }
+
+    /* [22] 窗帘行程反向: 1byte 位图, bit0~bit7 对应窗帘1~8 (长度不足时跳过) */
+    if (dp_len >= 23U) {
+        dispatch_curtain_travel_reverse(dp_data[22]);
     }
 
     return 1U;

@@ -2,7 +2,6 @@
 #define __XIAOMI_QUAN_HANDLE_H__
 
 #include "xiaomi_smart_screen_circular_bufferc.h"
-#include "user_printf.h"
 #include "hooch_setting.h"
 
 /*主命令*/

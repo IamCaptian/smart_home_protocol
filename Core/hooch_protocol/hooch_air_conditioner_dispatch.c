@@ -34,7 +34,7 @@ static HOOCH_PROTOCOL_AirConditionerResult_t HOOCH_PROTOCOL_AirConditioner_SetDi
     }
 
     // if (HOOCH_PROTOCOL_AirConditioner_IsValidControlItem(frame->control_item) == 0U)
-    // {
+    // {-
     //     return HOOCH_PROTOCOL_AIR_CONDITIONER_RESULT_INVALID_PARAM;
     // }
 
@@ -142,6 +142,11 @@ static HOOCH_PROTOCOL_AirConditionerResult_t HOOCH_PROTOCOL_AirConditioner_SetDi
 
         case HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_OUTER_ADDRESS:
             /* 空调外机地址(制冷系统地址) */
+            s_hooch_protocol_air_conditioner_dispatch_frame.value = frame->value;
+            break;
+
+        case HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_RELAY_TYPE:
+            /* 继电器常开常闭类型(0=常开 1=常闭) */
             s_hooch_protocol_air_conditioner_dispatch_frame.value = frame->value;
             break;
 

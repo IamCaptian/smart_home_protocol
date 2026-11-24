@@ -537,11 +537,11 @@ void xiaomi_86box_handle_frame(XIAOMI_86BOX_Frame_t *frame)
 
             switch (frame->data[0])
             {
-            case 0U: status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_OFFLINE; break;
-            case 1U: status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_JOINED;  break;
-            case 2U: status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_JOINING; break;
-            case 3U: status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_OFFLINE; break;
-            default: status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_ERROR;   break;
+            case 0U: status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_UNPAIRING; break;
+            case 1U: status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_JOINED;    break;
+            case 2U: status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_JOINING;   break;
+            case 3U: status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_ERROR;     break;
+            default: status = HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_INVALID;   break;
             }
 
             xiaomi_86box_dispatch_setting(HOOCH_PROTOCOL_SETTING_ITEM_NETWORK_STATUS,

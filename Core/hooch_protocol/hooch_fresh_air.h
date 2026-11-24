@@ -75,6 +75,7 @@ typedef enum
     HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_CENTRAL_CONTROL_ADDRESS, /* 集控地址（用 value 承接） */
     HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_FAN_SPEED_RAW,      /* 仅更新风速原始值（KNX 风速模式字节原值: 0=关闭 1=低风 2=中风 3=高风 4=自动，用 value 承接） */
     HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_CURRENT_TEMPERATURE_RAW, /* 仅更新当前温度原始值（KNX 实际温度原值: 0~500，实际温度 = value * 0.1℃，用 value 承接） */
+    HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_RELAY_TYPE,         /* 新风继电器常开常闭类型（用 value 承接：0=常开 1=常闭） */
     HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_MAX,                /* 哨兵值，新增枚举请插入到上方 */
 } HOOCH_PROTOCOL_FreshAirControlItem_t;
 

@@ -136,7 +136,15 @@ void hf_zxk_modbus_uart_rxcallback(uint8_t data)
 {
     (void)data;
 }
-
+/* Issue_Ac_Attr.c 的 hooch_ext_ac_485_apply_by_type() 会按空调类型调用 */
+void hf_zxk_modbus_set_enable(uint8_t enable)
+{
+    (void)enable;
+}
+void hf_zxk_modbus_set_query_addr(uint8_t slave_addr)
+{
+    (void)slave_addr;
+}
 #endif /* !HOOCH_PROTOCOL_ENABLE_HF_ZXK_MODBUS */
 
 /* ======================= HF 集控器 485 ======================= */

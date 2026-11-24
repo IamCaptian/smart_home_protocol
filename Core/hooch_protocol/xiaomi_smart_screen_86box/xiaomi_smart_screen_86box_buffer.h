@@ -56,12 +56,14 @@ extern "C" {
 #define XIAOMI_86BOX_LOG_ERROR(...) ((void)0)
 #endif
 
+
 #if XIAOMI_86BOX_LOG_RX_BYTE_ENABLE
 #define XIAOMI_86BOX_LOG_RX_BYTE(byte) \
     XIAOMI_86BOX_LOG_PRINTF("BYTE %02X\r\n", (unsigned int)(byte))
 #else
 #define XIAOMI_86BOX_LOG_RX_BYTE(byte) ((void)(byte))
 #endif
+
 
 #if XIAOMI_86BOX_LOG_RX_FRAME_ENABLE
 #define XIAOMI_86BOX_LOG_RX_FRAME_BEGIN(len) \

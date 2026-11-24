@@ -202,8 +202,8 @@ static uint8_t xiaoni_smart_screen_send_x88_curtain_switch_report(uint8_t page,
     frame.data[6] = 0U;
     return xiaoni_smart_screen_uart_sendframe(&frame);
 }
-/*窗帘行程*/
-static uint8_t xiaoni_smart_screen_send_x88_curtain_travel_report(HOOCH_PROTOCOL_KeyStatusKey_t key, uint8_t travel)
+/*窗帘行程/开合百分比*/
+static uint8_t xiaoni_smart_screen_send_x88_curtain_travel_report(HOOCH_PROTOCOL_KeyStatusKey_t key, uint8_t item, uint8_t travel)
 {
     Frame_t frame;
     frame.header = FRAME_HEADER;
@@ -215,13 +215,14 @@ static uint8_t xiaoni_smart_screen_send_x88_curtain_travel_report(HOOCH_PROTOCOL
     frame.data[1] = (uint8_t)XIAOMI_SMART_SCREEN_SUBCMD_DEFAULT;
     frame.data[2] = (uint8_t)XIAOMI_SMART_SCREEN_SUBCMD_BRIGHTNESS_COLOR_TEMP_TRAVEL_STATUS;
     frame.data[3] = key;
-    frame.data[4] = 0x03;
+    frame.data[4] = item; /*3:行程 4:窗帘开百分比 5:窗帘关百分比*/
     frame.data[5] = travel;
     return xiaoni_smart_screen_uart_sendframe(&frame);
 }
-/*窗帘页窗帘行程上报*/
+/*窗帘页窗帘行程/开合百分比上报*/
 static uint8_t xiaoni_smart_screen_send_x88_curtain_page_travel_report(uint8_t page,
      HOOCH_PROTOCOL_KeyStatusKey_t key, 
+     uint8_t item,
      uint8_t travel)
 {
     Frame_t frame;
@@ -236,7 +237,7 @@ static uint8_t xiaoni_smart_screen_send_x88_curtain_page_travel_report(uint8_t p
     frame.data[2] = (uint8_t)XIAOMI_SMART_SCREEN_SUBCMD_BRIGHTNESS_COLOR_TEMP_TRAVEL_STATUS_EXT;
     frame.data[3] = page; /*页面 255*/
     frame.data[4] = key; /*页面 255*/
-    frame.data[5] = 3;  /*窗帘行程*/
+    frame.data[5] = item;  /*3:行程 4:窗帘开百分比 5:窗帘关百分比*/
     frame.data[6] = travel;
     return xiaoni_smart_screen_uart_sendframe(&frame);
 }
@@ -565,6 +566,7 @@ static void xiaoni_smart_screen_curtain_report_callback2(
         send_result = xiaoni_smart_screen_send_x88_curtain_page_travel_report(
             HOOCH_PROTOCOL_CODE_MATCH_PAGE_CURTAIN,
             (HOOCH_PROTOCOL_KeyStatusKey_t)frame->key,
+            (uint8_t)XIAOMI_SMART_SCREEN_STATUS_CURTAIN_OPEN_PERCENT,
             frame->percent.value);
         break;
 
@@ -572,6 +574,7 @@ static void xiaoni_smart_screen_curtain_report_callback2(
         send_result = xiaoni_smart_screen_send_x88_curtain_page_travel_report(
             HOOCH_PROTOCOL_CODE_MATCH_PAGE_CURTAIN,
             (HOOCH_PROTOCOL_KeyStatusKey_t)frame->key,
+            (uint8_t)XIAOMI_SMART_SCREEN_STATUS_TRAVEL,
             frame->angle.value);
         break;
 
@@ -585,6 +588,7 @@ static void xiaoni_smart_screen_curtain_report_callback2(
             send_result = xiaoni_smart_screen_send_x88_curtain_page_travel_report(
                 HOOCH_PROTOCOL_CODE_MATCH_PAGE_CURTAIN,
                 (HOOCH_PROTOCOL_KeyStatusKey_t)frame->key,
+                (uint8_t)XIAOMI_SMART_SCREEN_STATUS_CURTAIN_OPEN_PERCENT,
                 frame->percent.value);
         }
         break;
@@ -642,12 +646,14 @@ static void xiaoni_smart_screen_curtain_report_callback(
     case HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_PERCENT:
         send_result = xiaoni_smart_screen_send_x88_curtain_travel_report(
             (HOOCH_PROTOCOL_KeyStatusKey_t)frame->key,
+            (uint8_t)XIAOMI_SMART_SCREEN_STATUS_CURTAIN_OPEN_PERCENT,
             frame->percent.value);
         break;
 
     case HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_ANGLE:
         send_result = xiaoni_smart_screen_send_x88_curtain_travel_report(
             (HOOCH_PROTOCOL_KeyStatusKey_t)frame->key,
+            (uint8_t)XIAOMI_SMART_SCREEN_STATUS_TRAVEL,
             frame->angle.value);
         break;
 
@@ -659,6 +665,7 @@ static void xiaoni_smart_screen_curtain_report_callback(
         {
             send_result = xiaoni_smart_screen_send_x88_curtain_travel_report(
                 (HOOCH_PROTOCOL_KeyStatusKey_t)frame->key,
+                (uint8_t)XIAOMI_SMART_SCREEN_STATUS_CURTAIN_OPEN_PERCENT,
                 frame->percent.value);
         }
         break;

@@ -62,9 +62,34 @@ void xiaomi_smart_screen_handle_frame(Frame_t *frame)
     switch (frame->command)
     {
         case XIAOMI_SMART_SCREEN_NET_STATUS_CONTROL:
+        {
             XIAOMI_SMART_SCREEN_LOG_INFO("[HANDLE] Command 0x%02X received: XIAOMI_SMART_SCREEN_NET_STATUS_CONTROL\r\n", frame->command);
+
+            /* 模组配网状态 (cmd 0x81) → Hooch 网络状态设置项
+             * 0=解除配对(进入配网状态), 1=配网成功, 2=配网中, 3=入网异常
+             * 与 HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_* 数值一致 */
+            if (frame->data_len >= 1U)
+            {
+                unsigned char nwk_status = frame->data[0];
+                if (nwk_status <= (unsigned char)HOOCH_PROTOCOL_SETTING_NETWORK_STATUS_ERROR)
+                {
+                    HOOCH_PROTOCOL_SettingFrame_t setting_frame;
+                    xiaomi_smart_screen_setting_frame_reset(&setting_frame);
+                    setting_frame.source = HOOCH_PROTOCOL_SOURCE_XIAOMI;
+                    setting_frame.item   = HOOCH_PROTOCOL_SETTING_ITEM_NETWORK_STATUS;
+                    setting_frame.value  = nwk_status;
+                    (void)HOOCH_PROTOCOL_Setting_SetFrame(&setting_frame);
+                }
+                else
+                {
+                    XIAOMI_SMART_SCREEN_LOG_WARN("[HANDLE] invalid network status: %u\r\n",
+                                                 (unsigned int)nwk_status);
+                }
+            }
+
             xiaomi_smart_screen_reply_no_param_frame(frame->command);
             break;
+        }
         case XIAOMI_SMART_SCREEN_RESET_CONTROL:
             XIAOMI_SMART_SCREEN_LOG_INFO("[HANDLE] Command 0x%02X received: XIAOMI_SMART_SCREEN_RESET_CONTROL\r\n", frame->command);
             break;
@@ -827,8 +852,34 @@ static void xiaomi_smart_screen_handle_custom_config_3(Frame_t *frame)
             break;
 
         case XIAOMI_SMART_SCREEN_SUBCMD_CURRENT_PAGE_READ_SETTING:
+        {
+            /* Byte[4]: 当前页面 0-开关 1-场景 2-灯光 3-窗帘 4-空调 */
+            static const HOOCH_PROTOCOL_SettingPage_t page_map[5] = {
+                HOOCH_PROTOCOL_SETTING_PAGE_SWITCH,          /* 0: 开关 */
+                HOOCH_PROTOCOL_SETTING_PAGE_SCENE,           /* 1: 场景 */
+                HOOCH_PROTOCOL_SETTING_PAGE_LIGHT,           /* 2: 灯光 */
+                HOOCH_PROTOCOL_SETTING_PAGE_CURTAIN,         /* 3: 窗帘 */
+                HOOCH_PROTOCOL_SETTING_PAGE_AIR_CONDITIONER, /* 4: 空调 */
+            };
+            uint8_t page_val;
+            HOOCH_PROTOCOL_SettingFrame_t setting_frame;
+
+            if (frame->data_len < 5U) {
+                XIAOMI_SMART_SCREEN_LOG_WARN("[CUSTOM] CURRENT_PAGE_READ_SETTING invalid data len: %u\r\n", (unsigned int)frame->data_len);
+                break;
+            }
+
+            page_val = frame->data[4];
+            xiaomi_smart_screen_setting_frame_reset(&setting_frame);
+            setting_frame.source = HOOCH_PROTOCOL_SOURCE_XIAOMI;
+            setting_frame.item = HOOCH_PROTOCOL_SETTING_ITEM_CURRENT_DISPLAY_PAGE;
+            setting_frame.value = page_val;
+            setting_frame.page = (page_val < 5U) ? page_map[page_val] : HOOCH_PROTOCOL_SETTING_PAGE_INVALID;
+            (void)HOOCH_PROTOCOL_Setting_SetFrame(&setting_frame);
+
             XIAOMI_SMART_SCREEN_LOG_INFO("[CUSTOM] CURRENT_PAGE_READ_SETTING received\r\n");
             break;
+        }
 
         case XIAOMI_SMART_SCREEN_SUBCMD_PAGE_DISPLAY_VISIBILITY:
         {

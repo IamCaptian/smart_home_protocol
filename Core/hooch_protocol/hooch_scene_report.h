@@ -170,7 +170,9 @@ HOOCH_PROTOCOL_SceneReportResult_t HOOCH_PROTOCOL_SceneReport_SendAddr(
 
 /* ---- 类型4 上报：页面+通道+类型（小米专用） ---- */
 
-/* 上报场景按键（类型4：页面+通道+类型） */
+/* 上报场景按键（类型4：页面+通道+类型）
+小米的情景页面上报，page填1  其他不行
+*/
 HOOCH_PROTOCOL_SceneReportResult_t HOOCH_PROTOCOL_SceneReport_SendXiaomi(
     uint8_t page,
     HOOCH_PROTOCOL_SceneReportKey_t key,

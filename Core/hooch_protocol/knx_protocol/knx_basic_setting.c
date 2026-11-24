@@ -30,12 +30,13 @@ void knx_summary_basic_setting(const KNX_Frame_t *frame)
     {
     case KNX_BASIC_SETTING_SCREENSAVER_TYPE:
         item_desc = KNX_DESC("Screensaver Type (K->P)"); /* 屏保类型 */
-        setting_frame.item = HOOCH_PROTOCOL_SETTING_ITEM_SCREENSAVER_TYPE;
-        if (frame->data_len >= 1U)
-        {
-            setting_frame.value = frame->data[0];
-        }
-        need_set = 1U;
+        //废弃
+        // setting_frame.item = HOOCH_PROTOCOL_SETTING_ITEM_SCREENSAVER_TYPE;
+        // if (frame->data_len >= 1U)
+        // {
+        //     setting_frame.value = frame->data[0];
+        // }
+        // need_set = 1U;
         break;
     case KNX_BASIC_SETTING_THEME:
         item_desc = KNX_DESC("Theme (K->P)"); /* 主题 */
@@ -210,16 +211,10 @@ void knx_summary_basic_setting(const KNX_Frame_t *frame)
         need_set = 1U;
         break;
     case KNX_BASIC_SETTING_SCREEN_SCREENSAVER_ENABLE:
-        setting_frame.item = HOOCH_PROTOCOL_SETTING_ITEM_SCREEN_OFF_TIME;
+        setting_frame.item = HOOCH_PROTOCOL_SETTING_ITEM_SCREENSAVER_TYPE;
         if (frame->data_len >= 1U)
         {
-            if(frame->data[0] == 1)
-            {
-                setting_frame.value = HOOCH_PROTOCOL_SETTING_SCREEN_OFF_TIME_BACKLIGHT_OFF;
-            }else
-            {
-                setting_frame.value = HOOCH_PROTOCOL_SETTING_SCREEN_OFF_TIME_AUTO;
-            }
+                setting_frame.value = frame->data[0];
         }
         need_set = 1U;
         item_desc = KNX_DESC("Screensaver Enable (K->P)"); /* 屏保启用 */
@@ -235,13 +230,14 @@ void knx_summary_basic_setting(const KNX_Frame_t *frame)
         break;
     case KNX_BASIC_SETTING_SCREEN_OFF_TIME:
         item_desc = KNX_DESC("Screen Off Time (K->P)"); /* 息屏时间 */
-        setting_frame.item = HOOCH_PROTOCOL_SETTING_ITEM_SCREEN_OFF_TIME;
-        if (frame->data_len >= 2U)
-        {
-            setting_frame.value = frame->data[0] << 8U;
-            setting_frame.value |= frame->data[1];
-        }
-        need_set = 1U;
+        //当前接口废弃
+        // setting_frame.item = HOOCH_PROTOCOL_SETTING_ITEM_SCREEN_OFF_TIME;
+        // if (frame->data_len >= 2U)
+        // {
+        //     setting_frame.value = frame->data[0] << 8U;
+        //     setting_frame.value |= frame->data[1];
+        // }
+        // need_set = 1U;
         break;
     case KNX_BASIC_SETTING_RETURN_HOME_TIME:
         item_desc = KNX_DESC("Back To Home Time (K->P)"); /* 返回主页时间 */
@@ -254,10 +250,22 @@ void knx_summary_basic_setting(const KNX_Frame_t *frame)
         break;
     case KNX_BASIC_SETTING_ENTER_SCREENSAVER_TIME:
         item_desc = KNX_DESC("Enter Screensaver Time (K->P)"); /* 进入屏保时间 */
-        setting_frame.item = HOOCH_PROTOCOL_SETTING_ITEM_ENTER_SCREENSAVER_TIME;
+        setting_frame.item = HOOCH_PROTOCOL_SETTING_ITEM_SCREEN_OFF_TIME;
         if (frame->data_len >= 2U)
         {
             setting_frame.value = ((uint32_t)frame->data[0] << 8U) | frame->data[1];
+            if (setting_frame.value == 0U) /*永不熄灭*/
+            {
+                setting_frame.screen_off_time_type = HOOCH_PROTOCOL_SETTING_SCREEN_OFF_TIME_NEVER;
+            }
+            else
+            {
+                setting_frame.screen_off_time_type = HOOCH_PROTOCOL_SETTING_SCREEN_OFF_TIME_VALUE;
+            }
+            setting_frame.param1 = frame->data[0]; /* 高字节 */
+            setting_frame.param2 = frame->data[1]; /* 低字节 */
+            setting_frame.param3 = 0xFFU;
+            setting_frame.param4 = 0xFFU;
         }
         need_set = 1U;
         break;

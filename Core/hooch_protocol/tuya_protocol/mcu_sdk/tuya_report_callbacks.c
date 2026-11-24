@@ -27,6 +27,7 @@
 #include "hooch_fresh_air.h"
 #include "hooch_floor_heating.h"
 #include "hooch_unsupported_attribute.h"
+#include "hooch_relay.h"
 
 /* 涂鸦 SDK 内部变量：DP 上报发送类型控制 */
 extern DP_SEND_TYPE_E g_dp_send_type;
@@ -296,14 +297,15 @@ static unsigned char tuya_air_fan_speed_from_hooch(
     }
 }
 
-/* Hooch 空调模式 → Zigbee 组控模式 (cool=0, heat=1, dry=2, fan=3) */
+/* Hooch 空调模式 → Zigbee 组控模式 */
 static unsigned char tuya_air_mode_from_hooch_gid(HOOCH_PROTOCOL_AirConditionerMode_t mode)
 {
     switch (mode) {
-    case HOOCH_PROTOCOL_AIR_CONDITIONER_MODE_COOL: return 0U;
-    case HOOCH_PROTOCOL_AIR_CONDITIONER_MODE_HEAT: return 1U;
-    case HOOCH_PROTOCOL_AIR_CONDITIONER_MODE_DRY:  return 2U;
-    case HOOCH_PROTOCOL_AIR_CONDITIONER_MODE_FAN:  return 3U;
+    case HOOCH_PROTOCOL_AIR_CONDITIONER_MODE_COOL: return 1U;
+    case HOOCH_PROTOCOL_AIR_CONDITIONER_MODE_HEAT: return 2U;
+    case HOOCH_PROTOCOL_AIR_CONDITIONER_MODE_DRY:  return 3U;
+    case HOOCH_PROTOCOL_AIR_CONDITIONER_MODE_FAN:  return 4U;
+    case HOOCH_PROTOCOL_AIR_CONDITIONER_MODE_AUTO:  return 0U;
     default:                                       return 0xFFU;
     }
 }
@@ -472,7 +474,7 @@ static unsigned char tuya_fresh_air_mode_from_hooch(HOOCH_PROTOCOL_FreshAirMode_
     }
 }
 
-/* Hooch 新风风速 → 涂鸦风速枚举 (low=0, mid=1, high=2; auto 由循环模式 DP 表达) */
+/* Hooch 新风风速 → 涂鸦风速枚举 (low=0, mid=1, high=2, auto=3) */
 static unsigned char tuya_fresh_air_speed_from_hooch(
     HOOCH_PROTOCOL_FreshAirFanSpeed_t fan_speed)
 {
@@ -480,6 +482,7 @@ static unsigned char tuya_fresh_air_speed_from_hooch(
     case HOOCH_PROTOCOL_FRESH_AIR_FAN_SPEED_LOW:    return 0U;
     case HOOCH_PROTOCOL_FRESH_AIR_FAN_SPEED_MEDIUM: return 1U;
     case HOOCH_PROTOCOL_FRESH_AIR_FAN_SPEED_HIGH:   return 2U;
+    case HOOCH_PROTOCOL_FRESH_AIR_FAN_SPEED_AUTO:   return 3U;
     default:                                        return 0xFFU;
     }
 }
@@ -595,6 +598,48 @@ static void tuya_floor_heating_report_callback(
 }
 
 /***********************************************************
+ * 继电器上报回调
+ *   frame->channel      : 继电器通道 1~8
+ *   frame->switch_state : 0=断开, 1=吸合
+ *   → mcu_dp_bool_update(DPID_SWITCH_1~4 / DPID_RELAY_5~8, state)
+ **********************************************************/
+static unsigned char tuya_relay_channel_to_dp_id(
+    HOOCH_PROTOCOL_RelayChannel_t channel)
+{
+    switch (channel) {
+    case HOOCH_PROTOCOL_RELAY_CHANNEL_1: return DPID_SWITCH_1;
+    case HOOCH_PROTOCOL_RELAY_CHANNEL_2: return DPID_SWITCH_2;
+    case HOOCH_PROTOCOL_RELAY_CHANNEL_3: return DPID_SWITCH_3;
+    case HOOCH_PROTOCOL_RELAY_CHANNEL_4: return DPID_SWITCH_4;
+    case HOOCH_PROTOCOL_RELAY_CHANNEL_5: return DPID_RELAY_5;
+    case HOOCH_PROTOCOL_RELAY_CHANNEL_6: return DPID_RELAY_6;
+    case HOOCH_PROTOCOL_RELAY_CHANNEL_7: return DPID_RELAY_7;
+    case HOOCH_PROTOCOL_RELAY_CHANNEL_8: return DPID_RELAY_8;
+    default: break;
+    }
+    return 0U;
+}
+
+static void tuya_relay_report_callback(
+    const HOOCH_PROTOCOL_RelayFrame_t *frame)
+{
+    unsigned char dp_id;
+
+    if (frame == NULL) {
+        return;
+    }
+
+    dp_id = tuya_relay_channel_to_dp_id(frame->channel);
+    if (dp_id == 0U) {
+        return;
+    }
+
+    g_dp_send_type = DP_SEND_TYPE_REPORT_LINKAGE;
+    (void)mcu_dp_bool_update(dp_id,
+        (frame->switch_state == HOOCH_PROTOCOL_RELAY_SWITCH_ON) ? 1U : 0U);
+}
+
+/***********************************************************
  * 不支持属性上报回调 (DP 143: DPID_ADV_SET, RAW)
  *   attributes : 本次上报的属性列表（按传入顺序）
  *   count      : 列表元素个数
@@ -667,6 +712,7 @@ void tuya_uart_init(void)
     HOOCH_PROTOCOL_AirConditioner_RegisterReportCallback2(tuya_air_conditioner_report_callback2); /*地址版：组播下发*/
     HOOCH_PROTOCOL_FreshAir_RegisterReportCallback(tuya_fresh_air_report_callback);
     HOOCH_PROTOCOL_FloorHeating_RegisterReportCallback(tuya_floor_heating_report_callback);
+    HOOCH_PROTOCOL_Relay_RegisterReportCallback(tuya_relay_report_callback);
     HOOCH_PROTOCOL_UnsupportedAttribute_RegisterReportCallback(
         tuya_unsupported_attribute_report_callback);
 

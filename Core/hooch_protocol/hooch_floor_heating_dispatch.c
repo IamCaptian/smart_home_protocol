@@ -161,6 +161,11 @@ static HOOCH_PROTOCOL_FloorHeatingResult_t HOOCH_PROTOCOL_FloorHeating_SetDispat
             s_hooch_protocol_floor_heating_dispatch_frame.value = frame->value;
             break;
 
+        case HOOCH_PROTOCOL_FLOOR_HEATING_CONTROL_ITEM_RELAY_TYPE:
+            /* 继电器常开常闭类型(0=常开 1=常闭) */
+            s_hooch_protocol_floor_heating_dispatch_frame.value = frame->value;
+            break;
+
         default:
             return HOOCH_PROTOCOL_FLOOR_HEATING_RESULT_INVALID_PARAM;
     }

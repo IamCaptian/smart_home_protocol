@@ -194,7 +194,9 @@ HOOCH_PROTOCOL_DimmerLightResult_t HOOCH_PROTOCOL_DimmerLight_SendBrightnessPage
     HOOCH_PROTOCOL_DimmerLightKey_t key,
     uint16_t brightness);
 
-/* 上报调光灯色温值（类型2：页面+通道） */
+/* 上报调光灯色温值（类型2：页面+通道） 
+【小米】0-100
+*/
 HOOCH_PROTOCOL_DimmerLightResult_t HOOCH_PROTOCOL_DimmerLight_SendColorTemperaturePage(
     uint8_t page,
     HOOCH_PROTOCOL_DimmerLightKey_t key,
@@ -207,12 +209,16 @@ HOOCH_PROTOCOL_DimmerLightResult_t HOOCH_PROTOCOL_DimmerLight_SendSwitchAddr(
     uint16_t address,
     HOOCH_PROTOCOL_DimmerLightSwitchState_t state);
 
-/* 上报调光灯亮度值（类型3：地址） */
+/* 上报调光灯亮度值（类型3：地址） 
+【涂鸦】 1-100
+*/
 HOOCH_PROTOCOL_DimmerLightResult_t HOOCH_PROTOCOL_DimmerLight_SendBrightnessAddr(
     uint16_t address,
     uint16_t brightness);
 
-/* 上报调光灯色温值（类型3：地址） */
+/* 上报调光灯色温值（类型3：地址） 
+【涂鸦】0-100
+*/
 HOOCH_PROTOCOL_DimmerLightResult_t HOOCH_PROTOCOL_DimmerLight_SendColorTemperatureAddr(
     uint16_t address,
     uint16_t color_temperature);
