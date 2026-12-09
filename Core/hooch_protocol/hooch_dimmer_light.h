@@ -160,7 +160,7 @@ HOOCH_PROTOCOL_DimmerLightResult_t HOOCH_PROTOCOL_DimmerLight_SendBrightness(
     HOOCH_PROTOCOL_DimmerLightKey_t key,
     uint16_t brightness);
 
-/* 上报调光灯亮度百分比（类型1：仅通道+数值） */
+/* 上报调光灯色温百分比（类型1：仅通道+数值） */
 HOOCH_PROTOCOL_DimmerLightResult_t HOOCH_PROTOCOL_DimmerLight_SendPercent(
     HOOCH_PROTOCOL_DimmerLightKey_t key,
     uint16_t percent);

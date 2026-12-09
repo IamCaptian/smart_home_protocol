@@ -141,6 +141,11 @@ static HOOCH_PROTOCOL_FreshAirResult_t HOOCH_PROTOCOL_FreshAir_SetDispatchFrameI
             s_hooch_protocol_fresh_air_dispatch_frame.value = frame->value;
             break;
 
+        case HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_WATER_UNIT_RELAY_MAP:
+            /* 新风水机继电器映射 */
+            s_hooch_protocol_fresh_air_dispatch_frame.value = frame->value;
+            break;
+
         default:
             return HOOCH_PROTOCOL_FRESH_AIR_RESULT_INVALID_PARAM;
     }

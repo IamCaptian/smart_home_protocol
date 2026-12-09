@@ -78,12 +78,22 @@ static unsigned char handle_key_mode(unsigned short dp_len, unsigned char *dp_da
     return 1U;
 }
 
-/* ---- DP 145: 按键名称 (raw) ---- */
+/* ---- DP 145: 按键名称 (raw) ----
+ * Byte0: 按键通道(枚举: 1~8, switch_1~switch_8)
+ * Byte1: 对应图标(0/1/2/3/4/5..)
+ * Byte2: 字符串字节数(实测不含 '\0')
+ * Byte3..: UTF-8 字符串
+ * 末字节: 按键模式(0=开关类, 1=情景类)
+ */
 static unsigned char handle_key_name(unsigned short dp_len, unsigned char *dp_data)
 {
-    if (dp_len < 3U) return 0U;
-
     HOOCH_PROTOCOL_KeyNameFrame_t frame;
+    unsigned char name_total_len;
+    uint16_t copy_len;
+
+    /* 通道 + 图标 + 字符串总字节数 + 至少 '\0' + 按键模式 */
+    if (dp_len < 5U) return 0U;
+
     frame.key = (HOOCH_PROTOCOL_KeyNameKey_t)(dp_data[0]);
     frame.icon_index = (HOOCH_PROTOCOL_KeyNameIconIndex_t)dp_data[1];
     /* Key 1~4 → Page One, Key 5~8 → Page Two */
@@ -95,21 +105,33 @@ static unsigned char handle_key_name(unsigned short dp_len, unsigned char *dp_da
         frame.page = HOOCH_PROTOCOL_KEY_NAME_PAGE_INVALID;
     }
 
-
-
     frame.delivery = (frame.key == HOOCH_PROTOCOL_KEY_NAME_KEY_INVALID)
                      ? HOOCH_PROTOCOL_KEY_NAME_DELIVERY_OFFSCREEN_TEXT
                      : HOOCH_PROTOCOL_KEY_NAME_DELIVERY_KEY;
 
-    unsigned char name_len = dp_data[2];
-    if (name_len > (unsigned char)(dp_len - 3U)) name_len = (unsigned char)(dp_len - 3U);
-    uint16_t copy_len = name_len;
+    /* Byte2 为字符串字节数(实测不含 '\0'; 若含 '\0' 也兼容, 只是多拷一个 00) */
+    name_total_len = dp_data[2];
+    copy_len = (uint16_t)name_total_len;
     if (copy_len > (HOOCH_PROTOCOL_KEY_NAME_MAX_LENGTH - 1U))
         copy_len = (HOOCH_PROTOCOL_KEY_NAME_MAX_LENGTH - 1U);
+    /* 末字节留给按键模式 */
+    if (copy_len > (uint16_t)(dp_len - 4U))
+        copy_len = (uint16_t)(dp_len - 4U);
     if (copy_len > 0U) {
         (void)memcpy(frame.name, &dp_data[3], copy_len);
     }
     frame.name[copy_len] = '\0';
+
+    /* 末字节: 按键模式(0=开关类, 1=情景类) -> 图标类型 */
+    frame.icon_type = HOOCH_PROTOCOL_KEY_NAME_ICON_TYPE_INVALID;
+    if ((uint16_t)(3U + name_total_len) < dp_len) {
+        switch (dp_data[3U + name_total_len]) {
+        case 0U: frame.icon_type = HOOCH_PROTOCOL_KEY_NAME_ICON_TYPE_SWITCH; break;
+        case 1U: frame.icon_type = HOOCH_PROTOCOL_KEY_NAME_ICON_TYPE_SCENE;  break;
+        default: break;
+        }
+    }
+
     frame.sequence = 0U;
     frame.valid    = 0U;
     HOOCH_PROTOCOL_KeyName_SetFrame(&frame);

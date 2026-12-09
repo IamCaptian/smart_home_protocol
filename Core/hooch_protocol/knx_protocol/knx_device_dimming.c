@@ -231,19 +231,19 @@ void knx_summary_dimming_config(const KNX_Frame_t *frame)
             {
             case 0U:
                 /* 0=OFF：常闭模式（怎么点都是关） */
-                key_mode_frame.type = HOOCH_PROTOCOL_KEY_MODE_TYPE_ALWAYS_OFF_SWITCH;
+                key_mode_frame.type = HOOCH_PROTOCOL_KEY_MODE_TYPE_DIMMER_SWITCH;
                 break;
             case 1U:
                 /* 1=ON：常开模式（怎么点都是开） */
-                key_mode_frame.type = HOOCH_PROTOCOL_KEY_MODE_TYPE_ALWAYS_ON_SWITCH;
+                key_mode_frame.type = HOOCH_PROTOCOL_KEY_MODE_TYPE_DIMMER_SWITCH;
                 break;
             case 2U:
                 /* 2=Toggle(ON/OFF)：普通开关反转模式 */
-                key_mode_frame.type = HOOCH_PROTOCOL_KEY_MODE_TYPE_NORMAL_SWITCH_TOGGLE;
+                key_mode_frame.type = HOOCH_PROTOCOL_KEY_MODE_TYPE_DIMMER_SWITCH;
                 break;
             case 3U:
                 /* 3=Toggle：按反馈状态翻转 */
-                key_mode_frame.type = HOOCH_PROTOCOL_KEY_MODE_TYPE_NORMAL_SWITCH_TOGGLE_FEEDBACK;
+                key_mode_frame.type = HOOCH_PROTOCOL_KEY_MODE_TYPE_DIMMER_SWITCH;
                 break;
             default:
                 /* 无效值：按普通开关处理 */

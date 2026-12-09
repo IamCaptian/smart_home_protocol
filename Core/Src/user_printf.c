@@ -124,10 +124,10 @@ void _sys_exit(int x)
 /**
   * @brief 半主机模式支持
   */
-struct __FILE 
-{
-    int handle;
-};
+//struct __FILE 
+//{
+//    int handle;
+//};
 
 FILE __stdout;
 FILE __stdin;

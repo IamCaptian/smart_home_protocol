@@ -34,6 +34,7 @@ void HOOCH_PROTOCOL_KeyName_Clear(void)
 {
     s_hooch_protocol_key_name_frame.key = HOOCH_PROTOCOL_KEY_NAME_KEY_INVALID;
     s_hooch_protocol_key_name_frame.icon_index = HOOCH_PROTOCOL_KEY_NAME_ICON_INDEX_INVALID;
+    s_hooch_protocol_key_name_frame.icon_type = HOOCH_PROTOCOL_KEY_NAME_ICON_TYPE_INVALID;
     s_hooch_protocol_key_name_frame.page = HOOCH_PROTOCOL_KEY_NAME_PAGE_INVALID;
     s_hooch_protocol_key_name_frame.delivery = HOOCH_PROTOCOL_KEY_NAME_DELIVERY_INVALID;
     s_hooch_protocol_key_name_frame.name[0] = '\0';
@@ -77,6 +78,7 @@ HOOCH_PROTOCOL_KeyNameResult_t HOOCH_PROTOCOL_KeyName_SetFrame(
 
     s_hooch_protocol_key_name_frame.key = frame->key;
     s_hooch_protocol_key_name_frame.icon_index = frame->icon_index;
+    s_hooch_protocol_key_name_frame.icon_type = frame->icon_type;
     s_hooch_protocol_key_name_frame.page = frame->page;
     s_hooch_protocol_key_name_frame.delivery = frame->delivery;
     HOOCH_PROTOCOL_KeyName_CopyName(s_hooch_protocol_key_name_frame.name, frame->name);

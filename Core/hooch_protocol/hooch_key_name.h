@@ -65,6 +65,14 @@ typedef enum
     HOOCH_PROTOCOL_KEY_NAME_PAGE_TWO,     /**< Currently used in Tuya module */
 } HOOCH_PROTOCOL_KeyNamePage_t;
 
+/* 图标类型：区分开关和情景，决定使用哪一套图标 */
+typedef enum
+{
+    HOOCH_PROTOCOL_KEY_NAME_ICON_TYPE_INVALID = 0U,
+    HOOCH_PROTOCOL_KEY_NAME_ICON_TYPE_SWITCH = 1U,
+    HOOCH_PROTOCOL_KEY_NAME_ICON_TYPE_SCENE,
+} HOOCH_PROTOCOL_KeyNameIconType_t;
+
 typedef enum
 {
     HOOCH_PROTOCOL_KEY_NAME_CONTENT_TYPE_NAME = 0U,
@@ -83,9 +91,10 @@ typedef struct
 {
     HOOCH_PROTOCOL_KeyNameKey_t key;
     HOOCH_PROTOCOL_KeyNameIconIndex_t icon_index;
-    HOOCH_PROTOCOL_KeyNamePage_t page;
-    HOOCH_PROTOCOL_KeyNameDelivery_t delivery;
-    HOOCH_PROTOCOL_KeyNameContentType_t content_type;
+    HOOCH_PROTOCOL_KeyNameIconType_t icon_type;
+    HOOCH_PROTOCOL_KeyNamePage_t page;   /*仅对小米生效*/
+    HOOCH_PROTOCOL_KeyNameDelivery_t delivery;   
+    HOOCH_PROTOCOL_KeyNameContentType_t content_type;   
     char name[HOOCH_PROTOCOL_KEY_NAME_MAX_LENGTH];
     uint8_t sequence;
     uint8_t valid; 

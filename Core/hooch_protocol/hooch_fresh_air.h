@@ -76,6 +76,15 @@ typedef enum
     HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_FAN_SPEED_RAW,      /* 仅更新风速原始值（KNX 风速模式字节原值: 0=关闭 1=低风 2=中风 3=高风 4=自动，用 value 承接） */
     HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_CURRENT_TEMPERATURE_RAW, /* 仅更新当前温度原始值（KNX 实际温度原值: 0~500，实际温度 = value * 0.1℃，用 value 承接） */
     HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_RELAY_TYPE,         /* 新风继电器常开常闭类型（用 value 承接：0=常开 1=常闭） */
+    HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_WATER_UNIT_RELAY_MAP, /* 新风水机继电器映射   
+                                                                映射关系：
+                                                                value： 0为水阀  1为低速  2为中速  3为高速
+                                                                复用channel：bit0为继电器1    0000 0001  为继电器1吸合
+                                                                复用channel：bit1为继电器2    0000 0010  为继电器2吸合
+                                                                复用channel：bit2为继电器3    0000 0100  为继电器3吸合
+                                                                复用channel：bit3为继电器4    0000 1000  为继电器4吸合              
+                                                                */
+                                                        
     HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_MAX,                /* 哨兵值，新增枚举请插入到上方 */
 } HOOCH_PROTOCOL_FreshAirControlItem_t;
 

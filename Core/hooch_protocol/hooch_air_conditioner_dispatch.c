@@ -150,6 +150,11 @@ static HOOCH_PROTOCOL_AirConditionerResult_t HOOCH_PROTOCOL_AirConditioner_SetDi
             s_hooch_protocol_air_conditioner_dispatch_frame.value = frame->value;
             break;
 
+        case HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_WATER_UNIT_RELAY_MAP:
+            /* 水机继电器映射 */
+            s_hooch_protocol_air_conditioner_dispatch_frame.value = frame->value;
+            break;
+
         default:
             return HOOCH_PROTOCOL_AIR_CONDITIONER_RESULT_INVALID_PARAM;
     }

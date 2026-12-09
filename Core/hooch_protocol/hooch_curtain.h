@@ -79,7 +79,7 @@ typedef enum
 /* 窗帘数据帧描述 */
 typedef struct
 {
-    HOOCH_PROTOCOL_CurtainKey_t key;                     /* 窗帘编号 */
+    HOOCH_PROTOCOL_CurtainKey_t key;                   /* 窗帘编号 */
     uint8_t page;                                      /* 页面编号（上报类型2使用） */
     uint16_t address;                                  /* 寄存器地址（上报类型3使用） */
     HOOCH_PROTOCOL_CurtainItem_t switch_status;        /* 开关状态 */
@@ -88,6 +88,7 @@ typedef struct
     HOOCH_PROTOCOL_CurtainItem_t angle;                /* 开合角度 */
     HOOCH_PROTOCOL_CurtainControlItem_t control_item;  /* 本次控制项，支持只更新单一状态 */
     HOOCH_PROTOCOL_Source_t source;                    /* 消息来源 */
+    uint8_t sync_only;                                 /* 【非本协议，不要用】1=仅本地同步(数据+UI)，不产生任何上报 */
     uint8_t sequence;                                  /* 更新序号 */
     uint8_t valid;                                     /* 当前数据是否有效 */
     uint8_t device_desc[24];                           /* 设备描述符 */

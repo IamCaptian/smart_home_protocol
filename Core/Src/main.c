@@ -512,9 +512,10 @@ void HOOCH_PROTOCOL_KeyName_Process(const HOOCH_PROTOCOL_KeyNameFrame_t *frame)
     return;
   }
   
-  LOG_INFO("[HOOCH] KeyName key=%u, icon=%u, page=%u, delivery=%u, name=%s, sequence=%u, valid=%u\r\n",
+  LOG_INFO("[HOOCH] KeyName key=%u, icon=%u, type=%u, page=%u, delivery=%u, name=%s, sequence=%u, valid=%u\r\n",
            (unsigned int)frame->key,
            (unsigned int)frame->icon_index,
+           (unsigned int)frame->icon_type,
            (unsigned int)frame->page,
            (unsigned int)frame->delivery,
            frame->name,

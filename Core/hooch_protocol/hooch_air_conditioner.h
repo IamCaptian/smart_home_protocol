@@ -86,7 +86,15 @@ typedef enum
     HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_HF_WIRED_CONTROLLER_485_ENABLE,  /* [23] HF线控485 模块使能（用 value 承接：0=关闭 1=打开） */
     HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_HF_CENTRAL_CONTROL_485_ENABLE,   /* [24] HF集控485 模块使能（用 value 承接：0=关闭 1=打开） */
     HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_RELAY_TYPE,        /* [25] 空调继电器常开常闭类型（用 value 承接：0=常开 1=常闭） */
-    HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_MAX,                /* [26] 哨兵值，新增枚举请插入到上方 */
+    HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_WATER_UNIT_RELAY_MAP, /* [26] 水机继电器映射
+                                                               映射关系：
+                                                               value： 0为水阀  1为低速  2为中速  3为高速
+                                                               复用channel：bit0为继电器1    0000 0001  为继电器1吸合
+                                                               复用channel：bit1为继电器2    0000 0010  为继电器2吸合
+                                                               复用channel：bit2为继电器3    0000 0100  为继电器3吸合
+                                                               复用channel：bit3为继电器4    0000 1000  为继电器4吸合
+                                                               */
+    HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_MAX,                /* [27] 哨兵值，新增枚举请插入到上方 */
 } HOOCH_PROTOCOL_AirConditionerControlItem_t;
 
 /* 空调数据帧描述（下发帧与上报帧共用同一结构，靠 channel/address/source 区分） */
@@ -153,7 +161,7 @@ void HOOCH_PROTOCOL_AirConditioner_UnregisterCallback(void);
  * 支持的控制项：ALL / POWER / MODE / FAN_SPEED / TEMPERATURE / CURRENT_TEMPERATURE /
  * ENABLE_BIT / DEVICE_DESC / DEFAULT_ICON / SELECTED_ICON / TEMP_STEP / TEMP_MIN / TEMP_MAX /
  * AC_TYPE / CENTRAL_CONTROL_ADDRESS / OUTER_ADDRESS /
- * HF_WIRED_CONTROLLER_485_ENABLE / HF_CENTRAL_CONTROL_485_ENABLE */
+ * HF_WIRED_CONTROLLER_485_ENABLE / HF_CENTRAL_CONTROL_485_ENABLE / WATER_UNIT_RELAY_MAP */
 HOOCH_PROTOCOL_AirConditionerResult_t HOOCH_PROTOCOL_AirConditioner_DispatchFrame(
     const HOOCH_PROTOCOL_AirConditionerFrame_t *frame);
 

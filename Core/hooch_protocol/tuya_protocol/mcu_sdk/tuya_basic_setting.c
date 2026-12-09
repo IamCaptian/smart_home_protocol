@@ -132,10 +132,10 @@ static unsigned char handle_master_sw(unsigned short dp_len, unsigned char *dp_d
     return 1U;
 }
 
-/* ---- DP 142: 基础设置 (raw: 13byte) ----
+/* ---- DP 142: 基础设置 (raw: 16byte) ----
  * 布局: [0]上电状态 [1]振动开关 [2]人感上报开关 [3]人感开关 [4]人感倒计时
  *       [5]人感灵敏度 [6-8]指示灯颜色RGB888 [9]指示灯亮度 [10]背光亮度
- *       [11]关闭指示灯 [12]屏幕待机样式
+ *       [11]关闭指示灯 [12]屏幕待机样式 [13-15]水机对应关系
  */
 static unsigned char handle_base_set(unsigned short dp_len, unsigned char *dp_data)
 {
@@ -214,6 +214,50 @@ static unsigned char handle_base_set(unsigned short dp_len, unsigned char *dp_da
 
         sf.source = HOOCH_PROTOCOL_SOURCE_TUYA;
         (void)HOOCH_PROTOCOL_Setting_SetFrame(&sf);
+    }
+
+    /* 水机对应关系(dp[13..15]): dp[13]=设备类型(0空调 1地暖 2新风),
+     * dp[14]=功能(0水阀 1低速 2中速 3高速),
+     * dp[15]=继电器MASK(bit0~bit4 对应继电器1~5, 1=吸合) */
+    if (dp_len >= 16U) {
+        const unsigned char dev        = dp_data[13];
+        const unsigned char function   = dp_data[14];
+        const unsigned char relay_mask = dp_data[15];
+
+        switch (dev) {
+        case 0U: { /* 空调 */
+            HOOCH_PROTOCOL_AirConditionerFrame_t af;
+            memset(&af, 0, sizeof(af));
+            af.channel      = relay_mask;   /* 复用 channel 承接继电器位图 */
+            af.control_item = HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_WATER_UNIT_RELAY_MAP;
+            af.value        = function;
+            af.source       = HOOCH_PROTOCOL_SOURCE_TUYA;
+            (void)HOOCH_PROTOCOL_AirConditioner_DispatchFrame(&af);
+            break;
+        }
+        case 1U: { /* 地暖 */
+            HOOCH_PROTOCOL_FloorHeatingFrame_t ff;
+            memset(&ff, 0, sizeof(ff));
+            ff.channel      = relay_mask;   /* 复用 channel 承接继电器位图 */
+            ff.control_item = HOOCH_PROTOCOL_FLOOR_HEATING_CONTROL_ITEM_WATER_UNIT_RELAY_MAP;
+            ff.value        = function;
+            ff.source       = HOOCH_PROTOCOL_SOURCE_TUYA;
+            (void)HOOCH_PROTOCOL_FloorHeating_DispatchFrame(&ff);
+            break;
+        }
+        case 2U: { /* 新风 */
+            HOOCH_PROTOCOL_FreshAirFrame_t nf;
+            memset(&nf, 0, sizeof(nf));
+            nf.channel      = relay_mask;   /* 复用 channel 承接继电器位图 */
+            nf.control_item = HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_WATER_UNIT_RELAY_MAP;
+            nf.value        = function;
+            nf.source       = HOOCH_PROTOCOL_SOURCE_TUYA;
+            (void)HOOCH_PROTOCOL_FreshAir_DispatchFrame(&nf);
+            break;
+        }
+        default:
+            break;
+        }
     }
     return 1U;
 }
