@@ -77,7 +77,7 @@ typedef struct
     uint16_t address;                                      /* 寄存器地址（上报类型3使用） */
     uint16_t brightness;                                    /* 当前亮度值 */
     uint16_t color_temperature;                             /* 当前色温值 */
-    uint16_t percent;                                       /* 当前亮度百分比(0-100) */
+    uint16_t percent;                                       /* 当前亮度百分比(0-100) /  当前色温百分比(0-100) */
     uint8_t switch_state;                                  /* 当前开关状态 */
     HOOCH_PROTOCOL_DimmerLightControlItem_t control_item;  /* 本次控制项 */
     HOOCH_PROTOCOL_Source_t source;                         /* 消息来源 */

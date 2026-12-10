@@ -18,7 +18,7 @@ extern "C" {
 
 /* 涂鸦 Zigbee 串口协议（mcu_sdk） */
 #ifndef HOOCH_PROTOCOL_ENABLE_TUYA
-#define HOOCH_PROTOCOL_ENABLE_TUYA                   0
+#define HOOCH_PROTOCOL_ENABLE_TUYA                   1
 #endif
 
 /* 涂鸦 Wi-Fi/BLE 串口协议（tuya_wifi_ble_protocol）
@@ -46,7 +46,7 @@ extern "C" {
 
 /* 小米智能屏 */
 #ifndef HOOCH_PROTOCOL_ENABLE_XIAOMI_SMART_SCREEN
-#define HOOCH_PROTOCOL_ENABLE_XIAOMI_SMART_SCREEN    1
+#define HOOCH_PROTOCOL_ENABLE_XIAOMI_SMART_SCREEN    0
 #endif
 
 /* 小米 86 盒子全面屏串口协议 */

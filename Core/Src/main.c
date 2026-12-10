@@ -35,6 +35,7 @@
 #include "tuya_wifi_ble_report_callbacks.h"
 #elif HOOCH_PROTOCOL_ENABLE_TUYA
 #include "mcu_api.h"
+#include "tuya_report_callbacks.h"
 #endif
 #include "hooch_lcd_probe.h"
 
