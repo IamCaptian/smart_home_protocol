@@ -73,6 +73,7 @@ typedef enum
     HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_PERCENT_RAW,       /* 仅更新开合百分比原始值(0-255, 不归一化到0-100) */
     HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_ANGLE_RAW,         /* 仅更新开合角度原始值(0-255, 不归一化到0-100) */
     HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_TRAVEL_REVERSE,    /* 仅更新行程反向 */
+    HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_ICON_LIBRARY,      /* 仅更新图标库编号(1 byte, 0-255) */
     HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_MAX,                /* 哨兵值，新增枚举请插入到上方 */
 } HOOCH_PROTOCOL_CurtainControlItem_t;
 

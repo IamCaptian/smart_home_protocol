@@ -178,6 +178,18 @@ void knx_summary_scene_config(const KNX_Frame_t *frame)
 
         break;
 
+    case KNX_SCENE_CONFIG_ICON_LIBRARY:
+        item_desc = KNX_DESC("Icon Library (K->P)"); /* 图标库选择 */
+        if (frame->data_len >= 1U)
+        {
+            scene_dispatch_frame.scene = (HOOCH_PROTOCOL_SceneDispatchScene_t)(frame->fun[1] + 1U);
+            scene_dispatch_frame.control_item =
+                HOOCH_PROTOCOL_SCENE_DISPATCH_CONTROL_ITEM_ICON_LIBRARY;
+            scene_dispatch_frame.value = frame->data[0];
+            need_set = 3U;
+        }
+        break;
+
     default:
         break;
     }

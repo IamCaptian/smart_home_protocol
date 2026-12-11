@@ -252,6 +252,15 @@ void knx_summary_air_config(const KNX_Frame_t *frame)
         }
         need_set = 1U;
     break;
+    case KNX_AIR_CONFIG_ICON_LIBRARY: item_desc = KNX_DESC("Icon Library (K->P)");
+        if (frame->data_len >= 1U)
+        {
+            air_conditioner_frame.control_item =
+                HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_ICON_LIBRARY;
+            air_conditioner_frame.value = frame->data[0];
+            need_set = 2U;
+        }
+    break;
     default:
      break;
     }

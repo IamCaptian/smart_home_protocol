@@ -713,6 +713,7 @@ static const char *knx_get_device_item_name(uint8_t device_type, uint8_t categor
         case KNX_AIR_CONFIG_TEMP_STEP: return "TEMP_STEP";
         case KNX_AIR_CONFIG_TEMP_MIN: return "TEMP_MIN";
         case KNX_AIR_CONFIG_TEMP_MAX: return "TEMP_MAX";
+        case KNX_AIR_CONFIG_ICON_LIBRARY: return "ICON_LIBRARY";
         default: return "UNKNOWN_AIR_CONFIG";
         }
 
@@ -727,6 +728,7 @@ static const char *knx_get_device_item_name(uint8_t device_type, uint8_t categor
         case KNX_FLOOR_CONFIG_TEMP_STEP: return "TEMP_STEP";
         case KNX_FLOOR_CONFIG_TEMP_MIN: return "TEMP_MIN";
         case KNX_FLOOR_CONFIG_TEMP_MAX: return "TEMP_MAX";
+        case KNX_FLOOR_CONFIG_ICON_LIBRARY: return "ICON_LIBRARY";
         default: return "UNKNOWN_FLOOR_CONFIG";
         }
 
@@ -738,6 +740,7 @@ static const char *knx_get_device_item_name(uint8_t device_type, uint8_t categor
         case KNX_FRESH_AIR_CONFIG_DESCRIPTION: return "DESCRIPTION";
         case KNX_FRESH_AIR_CONFIG_DEFAULT_ICON: return "DEFAULT_ICON";
         case KNX_FRESH_AIR_CONFIG_SELECTED_ICON: return "SELECTED_ICON";
+        case KNX_FRESH_AIR_CONFIG_ICON_LIBRARY: return "ICON_LIBRARY";
         default: return "UNKNOWN_FRESH_AIR_CONFIG";
         }
 
@@ -749,6 +752,7 @@ static const char *knx_get_device_item_name(uint8_t device_type, uint8_t categor
         case KNX_KEY_CONFIG_DESCRIPTION: return "DESCRIPTION";
         case KNX_KEY_CONFIG_DEFAULT_ICON: return "DEFAULT_ICON";
         case KNX_KEY_CONFIG_SELECTED_ICON: return "SELECTED_ICON";
+        case KNX_KEY_CONFIG_ICON_LIBRARY: return "ICON_LIBRARY";
         default: return "UNKNOWN_KEY_CONFIG";
         }
 
@@ -763,6 +767,8 @@ static const char *knx_get_device_item_name(uint8_t device_type, uint8_t categor
         case KNX_DIMMING_CONFIG_COLOR_TEMP_STEP: return "COLOR_TEMP_STEP";
         case KNX_DIMMING_CONFIG_COLOR_TEMP_MIN: return "COLOR_TEMP_MIN";
         case KNX_DIMMING_CONFIG_COLOR_TEMP_MAX: return "COLOR_TEMP_MAX";
+        case KNX_DIMMING_CONFIG_SWITCH_MODE: return "SWITCH_MODE";
+        case KNX_DIMMING_CONFIG_ICON_LIBRARY: return "ICON_LIBRARY";
         default: return "UNKNOWN_DIMMING_CONFIG";
         }
 
@@ -775,6 +781,7 @@ static const char *knx_get_device_item_name(uint8_t device_type, uint8_t categor
         case KNX_CURTAIN_CONFIG_DEFAULT_ICON: return "DEFAULT_ICON";
         case KNX_CURTAIN_CONFIG_SELECTED_ICON: return "SELECTED_ICON";
         case KNX_CURTAIN_CONFIG_TYPE: return "TYPE";
+        case KNX_CURTAIN_CONFIG_ICON_LIBRARY: return "ICON_LIBRARY";
         default: return "UNKNOWN_CURTAIN_CONFIG";
         }
 
@@ -786,6 +793,7 @@ static const char *knx_get_device_item_name(uint8_t device_type, uint8_t categor
         case KNX_SCENE_CONFIG_DESCRIPTION: return "DESCRIPTION";
         case KNX_SCENE_CONFIG_DEFAULT_ICON: return "DEFAULT_ICON";
         case KNX_SCENE_CONFIG_SELECTED_ICON: return "SELECTED_ICON";
+        case KNX_SCENE_CONFIG_ICON_LIBRARY: return "ICON_LIBRARY";
         default: return "UNKNOWN_SCENE_CONFIG";
         }
 

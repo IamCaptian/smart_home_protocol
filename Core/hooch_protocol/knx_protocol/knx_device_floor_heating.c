@@ -244,6 +244,17 @@ void knx_summary_floor_heating_config(const KNX_Frame_t *frame)
         need_set = 3U;
         break;
 
+    case KNX_FLOOR_CONFIG_ICON_LIBRARY: /* ICON_LIBRARY */
+        item_desc = KNX_DESC("Icon Library (K->P)");
+        if (frame->data_len >= 1U)
+        {
+            floor_heating_frame.control_item =
+                HOOCH_PROTOCOL_FLOOR_HEATING_CONTROL_ITEM_ICON_LIBRARY;
+            floor_heating_frame.value = frame->data[0];
+            need_set = 2U;
+        }
+        break;
+
     default:
         break;
     }

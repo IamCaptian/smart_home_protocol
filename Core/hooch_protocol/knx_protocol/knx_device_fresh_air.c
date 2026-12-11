@@ -218,6 +218,17 @@ void knx_summary_fresh_air_config(const KNX_Frame_t *frame)
         need_set = 2U;
         break;
 
+    case KNX_FRESH_AIR_CONFIG_ICON_LIBRARY: /* ICON_LIBRARY */
+        item_desc = KNX_DESC("Icon Library (K->P)");
+        if (frame->data_len >= 1U)
+        {
+            fresh_air_frame.control_item =
+                HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_ICON_LIBRARY;
+            fresh_air_frame.value = frame->data[0];
+            need_set = 2U;
+        }
+        break;
+
     default:
         break;
     }

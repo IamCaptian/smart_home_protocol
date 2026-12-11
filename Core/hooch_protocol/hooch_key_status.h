@@ -63,6 +63,7 @@ typedef enum
     HOOCH_PROTOCOL_KEY_STATUS_CONTROL_ITEM_LONG_PRESS_TIME,            /* 长按时间(1 byte, *0.1s, 0=默认) */
     HOOCH_PROTOCOL_KEY_STATUS_CONTROL_ITEM_LONG_PRESS_REPEAT_INTERVAL, /* 长按后连续触发间隔(1 byte, *0.1s) */
     HOOCH_PROTOCOL_KEY_STATUS_CONTROL_ITEM_EVENT_MASK,                 /* 屏蔽事件位图(1 byte, bit0:双击时单击事件 0=屏蔽/1=不屏蔽, bit1:双击时开关事件 0=屏蔽/1=不屏蔽) */
+    HOOCH_PROTOCOL_KEY_STATUS_CONTROL_ITEM_ICON_LIBRARY,               /* 图标库选择(1 byte, 0-255图标库编号) */
 } HOOCH_PROTOCOL_KeyStatusControlItem_t;
 
 /* 按键状态数据帧描述 */

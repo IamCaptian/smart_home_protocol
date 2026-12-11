@@ -262,6 +262,16 @@ void knx_summary_dimming_config(const KNX_Frame_t *frame)
         need_set = 3U;
     }
     break;
+    case 9U: item_desc = KNX_DESC("Icon Library (K->P)");
+    if (frame->data_len >= 1U)
+    {
+        dimmer_light_frame.key = (HOOCH_PROTOCOL_DimmerLightKey_t)(frame->fun[1] + 1U);
+        dimmer_light_frame.control_item = HOOCH_PROTOCOL_DIMMER_LIGHT_CONTROL_ITEM_ICON_LIBRARY;
+        dimmer_light_frame.value = frame->data[0];
+        dimmer_light_frame.valid = 1U;
+        need_set = 3U;
+    }
+    break;
     default: break;
     }
     if(need_set == 3U)

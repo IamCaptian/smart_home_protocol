@@ -107,6 +107,11 @@ static HOOCH_PROTOCOL_SceneDispatchResult_t HOOCH_PROTOCOL_SceneDispatch_SetFram
             s_hooch_protocol_scene_dispatch_frame.value = frame->value;
             break;
 
+        case HOOCH_PROTOCOL_SCENE_DISPATCH_CONTROL_ITEM_ICON_LIBRARY:
+            /* 图标库编号(0-255) */
+            s_hooch_protocol_scene_dispatch_frame.value = frame->value;
+            break;
+
         default:
             return HOOCH_PROTOCOL_SCENE_DISPATCH_RESULT_INVALID_PARAM;
     }

@@ -81,6 +81,8 @@ HOOCH_PROTOCOL_KeyNameResult_t HOOCH_PROTOCOL_KeyName_SetFrame(
     s_hooch_protocol_key_name_frame.icon_type = frame->icon_type;
     s_hooch_protocol_key_name_frame.page = frame->page;
     s_hooch_protocol_key_name_frame.delivery = frame->delivery;
+    s_hooch_protocol_key_name_frame.content_type = frame->content_type;
+    s_hooch_protocol_key_name_frame.value = frame->value;
     HOOCH_PROTOCOL_KeyName_CopyName(s_hooch_protocol_key_name_frame.name, frame->name);
     s_hooch_protocol_key_name_frame.sequence = frame->sequence;
     s_hooch_protocol_key_name_frame.valid = 1U;

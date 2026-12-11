@@ -161,6 +161,11 @@ static HOOCH_PROTOCOL_CurtainResult_t HOOCH_PROTOCOL_Curtain_SetDispatchFrameInt
             s_hooch_protocol_curtain_dispatch_frame.value = frame->value;
             break;
 
+        case HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_ICON_LIBRARY:
+            /* 图标库编号(0-255) */
+            s_hooch_protocol_curtain_dispatch_frame.value = frame->value;
+            break;
+
         default:
             return HOOCH_PROTOCOL_CURTAIN_RESULT_INVALID_PARAM;
     }

@@ -204,6 +204,24 @@ void knx_summary_key_config(const KNX_Frame_t *frame)
         knx_key_status_fill_u8(frame, HOOCH_PROTOCOL_KEY_STATUS_CONTROL_ITEM_EVENT_MASK);
         need_set = 3U;
         break;
+    case KNX_KEY_CONFIG_ICON_LIBRARY:
+        item_desc = KNX_DESC("Icon Library (K->P)"); /* 图标库选择: 0-255图标库编号 */
+        /* 第一路：KeyName 承接图标库编号(与默认/选中图标同一路) */
+        (void)memset(&key_name_frame, 0, sizeof(key_name_frame));
+        key_name_frame.key = (HOOCH_PROTOCOL_KeyNameKey_t)(frame->fun[1] + 1U);
+        key_name_frame.delivery = HOOCH_PROTOCOL_KEY_NAME_DELIVERY_KEY;
+        key_name_frame.content_type = HOOCH_PROTOCOL_KEY_NAME_CONTENT_TYPE_ICON_LIBRARY;
+        key_name_frame.value = (frame->data_len >= 1U) ? frame->data[0] : 0U;
+        key_name_frame.valid = 1U;
+        (void)HOOCH_PROTOCOL_KeyName_SetFrame(&key_name_frame);
+
+        /* 第二路：KeyStatus 承接同一份图标库编号，由末尾 need_set==3 统一 DispatchFrame */
+        key_status_frame.key = (HOOCH_PROTOCOL_KeyStatusKey_t)(frame->fun[1] + 1U);
+        key_status_frame.control_item = HOOCH_PROTOCOL_KEY_STATUS_CONTROL_ITEM_ICON_LIBRARY;
+        key_status_frame.value = (frame->data_len >= 1U) ? (int)frame->data[0] : 0;
+        key_status_frame.valid = 1U;
+        need_set = 3U;
+        break;
     default: break;
     }
   if(need_set == 2U)

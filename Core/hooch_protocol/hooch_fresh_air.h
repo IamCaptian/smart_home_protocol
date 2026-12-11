@@ -84,7 +84,7 @@ typedef enum
                                                                 复用channel：bit2为继电器3    0000 0100  为继电器3吸合
                                                                 复用channel：bit3为继电器4    0000 1000  为继电器4吸合              
                                                                 */
-                                                        
+    HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_ICON_LIBRARY,       /* 图标库选择(1 byte, 0-255图标库编号) */
     HOOCH_PROTOCOL_FRESH_AIR_CONTROL_ITEM_MAX,                /* 哨兵值，新增枚举请插入到上方 */
 } HOOCH_PROTOCOL_FreshAirControlItem_t;
 

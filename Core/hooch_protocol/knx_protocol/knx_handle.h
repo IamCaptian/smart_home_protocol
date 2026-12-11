@@ -136,6 +136,7 @@ typedef enum
     KNX_AIR_CONFIG_TEMP_STEP = 5U,
     KNX_AIR_CONFIG_TEMP_MIN = 6U,
     KNX_AIR_CONFIG_TEMP_MAX = 7U,
+    KNX_AIR_CONFIG_ICON_LIBRARY = 8U,                   /* 图标库选择(K->P): 0-255图标库编号 */
 } KNX_AirConfigItem_t;
 
 /* Floor heating items. */
@@ -162,6 +163,7 @@ typedef enum
     KNX_FLOOR_CONFIG_TEMP_STEP = 5U,
     KNX_FLOOR_CONFIG_TEMP_MIN = 6U,
     KNX_FLOOR_CONFIG_TEMP_MAX = 7U,
+    KNX_FLOOR_CONFIG_ICON_LIBRARY = 8U,                 /* 图标库选择(K->P): 0-255图标库编号 */
 } KNX_FloorHeatingConfigItem_t;
 
 /* Fresh air items. */
@@ -182,6 +184,7 @@ typedef enum
     KNX_FRESH_AIR_CONFIG_DESCRIPTION = 2U,
     KNX_FRESH_AIR_CONFIG_DEFAULT_ICON = 3U,
     KNX_FRESH_AIR_CONFIG_SELECTED_ICON = 4U,
+    KNX_FRESH_AIR_CONFIG_ICON_LIBRARY = 5U,             /* 图标库选择(K->P): 0-255图标库编号 */
 } KNX_FreshAirConfigItem_t;
 
 /* Light key items. */
@@ -206,6 +209,7 @@ typedef enum
     KNX_KEY_CONFIG_LONG_PRESS_TIME = 7U,              /* 长按时间(K->P): 0-255 * 0.1s, 0=面板默认 */
     KNX_KEY_CONFIG_LONG_PRESS_REPEAT_INTERVAL = 8U,   /* 长按触发后连续触发的时间间隔(K->P): 0-255 * 0.1s */
     KNX_KEY_CONFIG_EVENT_MASK = 9U,                   /* 屏蔽事件(K->P): bit0=双击时单击事件 bit1=双击时开关事件, 0=屏蔽/1=不屏蔽 */
+    KNX_KEY_CONFIG_ICON_LIBRARY = 10U,                /* 图标库选择(K->P): 0-255图标库编号 */
 } KNX_KeyConfigItem_t;
 
 /* Dimming items. */
@@ -233,6 +237,8 @@ typedef enum
     KNX_DIMMING_CONFIG_COLOR_TEMP_STEP = 5U,
     KNX_DIMMING_CONFIG_COLOR_TEMP_MIN = 6U,
     KNX_DIMMING_CONFIG_COLOR_TEMP_MAX = 7U,
+    KNX_DIMMING_CONFIG_SWITCH_MODE = 8U,              /* 开关模式(K->P): 0=OFF,1=ON,2=Toggle,3=Toggle(反馈) */
+    KNX_DIMMING_CONFIG_ICON_LIBRARY = 9U,             /* 图标库选择(K->P): 0-255图标库编号 */
 } KNX_DimmingConfigItem_t;
 
 /* Curtain items. */
@@ -256,6 +262,7 @@ typedef enum
     KNX_CURTAIN_CONFIG_DEFAULT_ICON = 3U,
     KNX_CURTAIN_CONFIG_SELECTED_ICON = 4U,
     KNX_CURTAIN_CONFIG_TYPE = 5U,
+    KNX_CURTAIN_CONFIG_ICON_LIBRARY = 6U,             /* 图标库选择(K->P): 0-255图标库编号 */
 } KNX_CurtainConfigItem_t;
 
 /* Scene items. */
@@ -274,6 +281,7 @@ typedef enum
     KNX_SCENE_CONFIG_DESCRIPTION = 2U,
     KNX_SCENE_CONFIG_DEFAULT_ICON = 3U,
     KNX_SCENE_CONFIG_SELECTED_ICON = 4U,
+    KNX_SCENE_CONFIG_ICON_LIBRARY = 9U,               /* 图标库选择(K->P): 0-255图标库编号 (协议fun5=5~8暂未实现) */
 } KNX_SceneConfigItem_t;
 
 /* AV items. */

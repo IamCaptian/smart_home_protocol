@@ -119,6 +119,11 @@ static HOOCH_PROTOCOL_AirConditionerResult_t HOOCH_PROTOCOL_AirConditioner_SetDi
             s_hooch_protocol_air_conditioner_dispatch_frame.value = frame->value;
             break;
 
+        case HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_ICON_LIBRARY:
+            /* 图标库编号(0-255) */
+            s_hooch_protocol_air_conditioner_dispatch_frame.value = frame->value;
+            break;
+
         case HOOCH_PROTOCOL_AIR_CONDITIONER_CONTROL_ITEM_TEMP_STEP:
             s_hooch_protocol_air_conditioner_dispatch_frame.value = frame->value;
             break;

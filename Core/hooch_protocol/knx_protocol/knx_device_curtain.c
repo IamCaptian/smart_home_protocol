@@ -163,6 +163,16 @@ void knx_summary_curtain_config(const KNX_Frame_t *frame)
     curtain_frame.valid = 1U;
     need_set = 3U;
     break;
+    case KNX_CURTAIN_CONFIG_ICON_LIBRARY: item_desc = KNX_DESC("Icon Library (K->P)");
+    if (frame->data_len >= 1U)
+    {
+        curtain_frame.key = (HOOCH_PROTOCOL_CurtainKey_t)(frame->fun[1] + 1U);
+        curtain_frame.control_item = HOOCH_PROTOCOL_CURTAIN_CONTROL_ITEM_ICON_LIBRARY;
+        curtain_frame.value = frame->data[0];
+        curtain_frame.valid = 1U;
+        need_set = 3U;
+    }
+    break;
     default: break;
     }
     
